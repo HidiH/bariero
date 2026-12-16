@@ -85,9 +85,27 @@
     <string name="notice_lists_failed_text">Sie konnten nicht geladen werden. Prüfe die Verbindung.</string>
     <string name="notice_lists_action">Zu den Listen</string>
 
-    <string name="autostart_title">Autostart ist aus</string>
-    <string name="autostart_question">Dein Gerät lässt Bariero nicht von selbst starten. Nach einem Neustart oder Update bliebe der Filter aus, bis du die App öffnest.\n\nSchalte in der Liste, die sich gleich öffnet, „Bariero“ ein.</string>
-    <string name="autostart_text">Nach einem Neustart oder Update bleibt der Filter aus, bis du die App öffnest.</string>
+    <string name="action_set_up">Einrichten</string>
+    <string name="action_is_set">Ist an</string>
+    <string name="safe_dialog_title">Damit der Filter an bleibt</string>
+    <string name="safe_dialog_text">Android oder der Hersteller deines Geräts können Bariero im Hintergrund beenden. Diese Einstellungen verhindern das:</string>
+    <string name="safe_notice_text">Sonst bleibt der Filter nach einem Neustart oder Update womöglich aus.</string>
+    <string name="safe_intro">Bariero prüft neu, sobald du von einer Einstellung hierher zurückkommst.</string>
+    <string name="safe_ok">Eingestellt</string>
+    <string name="safe_missing">Fehlt noch</string>
+    <string name="safe_unknown">Lässt sich nicht prüfen, bitte selbst nachsehen</string>
+    <string name="safe_background">Aktivität im Hintergrund erlauben</string>
+    <string name="safe_background_why">Bariero steht auf „Eingeschränkt“. Stelle den Akkuverbrauch auf „Nicht eingeschränkt“.</string>
+    <string name="safe_autostart">Autostart</string>
+    <string name="safe_autostart_why">Damit startet Bariero nach einem Neustart oder Update von selbst. Schalte in der Liste „Bariero“ ein.</string>
+    <string name="safe_always_on">Durchgehend aktives VPN</string>
+    <string name="safe_always_on_why">Android sorgt dann selbst dafür, dass der Filter läuft. Tippe bei „Bariero“ auf das Zahnrad oder den Pfeil und schalte es ein.</string>
+    <string name="safe_battery">Vom Akkusparen ausnehmen</string>
+    <string name="safe_battery_why">Sonst bremst Android Bariero, wenn das Gerät ruht. Der Filter selbst braucht kaum Strom.</string>
+    <string name="safe_unused">Bei Nichtbenutzung nicht pausieren</string>
+    <string name="safe_unused_why">Android legt Apps still, die du monatelang nicht öffnest. Das betrifft Bariero nur, wenn der Filter lange aus ist.</string>
+    <string name="safe_guide">Mehr Tipps für dein Gerät</string>
+    <string name="safe_guide_text">Anleitungen auf dontkillmyapp.com (englisch)</string>
     <string name="number_today">heute gesperrt</string>
     <string name="number_share">aller Anfragen</string>
     <string name="number_total">insgesamt gesperrt</string>
@@ -211,15 +229,8 @@
     <string name="settings_local_names_text">Adressen wie fritz.box beantwortet der Router</string>
     <string name="settings_backup">Sicherung</string>
     <string name="settings_reliability">Zuverlässigkeit</string>
-    <string name="settings_always_on">Durchgehend aktives VPN</string>
-    <string name="settings_always_on_text">Android startet Bariero dann nach einem Neustart von selbst</string>
-    <string name="settings_autostart">Autostart</string>
-    <string name="settings_autostart_ok">Erlaubt, der Filter startet von selbst wieder</string>
-    <string name="settings_autostart_denied">Aus, nach Neustart oder Update bleibt der Filter aus</string>
-    <string name="settings_autostart_unknown">Sieh nach, ob Bariero dort eingeschaltet ist</string>
-    <string name="settings_battery">Akku-Optimierung</string>
-    <string name="settings_battery_ok">Bariero ist ausgenommen, alles in Ordnung</string>
-    <string name="settings_battery_text">Nimm Bariero aus, sonst beendet Android die App womöglich</string>
+    <string name="settings_keep_running">Filter am Laufen halten</string>
+    <string name="settings_keep_running_text">Alles Prüfbare ist eingestellt</string>
     <string name="settings_tile">Kachel für die Schnelleinstellungen</string>
     <string name="settings_tile_text">Bariero aus der Statusleiste an- und ausschalten</string>
     <string name="settings_wifi_only">Listen nur im WLAN aktualisieren</string>
@@ -309,6 +320,10 @@
     <plurals name="tidy_done">
         <item quantity="one">%1$s Regel entfernt</item>
         <item quantity="other">%1$s Regeln entfernt</item>
+    </plurals>
+    <plurals name="safe_notice_title">
+        <item quantity="one">%1$d Einstellung fehlt noch</item>
+        <item quantity="other">%1$d Einstellungen fehlen noch</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="one">%1$d Minute</item>

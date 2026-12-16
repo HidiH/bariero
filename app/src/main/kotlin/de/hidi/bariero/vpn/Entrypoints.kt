@@ -45,7 +45,7 @@ class ActionReceiver : BroadcastReceiver() {
         val tunnel = context.graph.tunnel
         when (intent.action) {
             OFF -> tunnel.stop()
-            PAUSE -> tunnel.pause(5)
+            PAUSE -> context.graph.pause(5)
             RESUME -> tunnel.resume()
         }
     }
@@ -69,7 +69,7 @@ class AutomationReceiver : BroadcastReceiver() {
         when (intent.action) {
             "de.hidi.bariero.ON" -> tunnel.start()
             "de.hidi.bariero.OFF" -> tunnel.stop()
-            "de.hidi.bariero.PAUSE" -> tunnel.pause(intent.getIntExtra("minutes", 5).coerceIn(1, 24 * 60))
+            "de.hidi.bariero.PAUSE" -> context.graph.pause(intent.getIntExtra("minutes", 5).coerceIn(1, 24 * 60))
             "de.hidi.bariero.RESUME" -> tunnel.resume()
         }
     }
@@ -84,7 +84,7 @@ class ShortcutActivity : Activity() {
             "de.hidi.bariero.shortcut.TOGGLE" ->
                 if (graph.settings.current.enabled) tunnel.stop()
                 else if (!tunnel.start()) startActivity(Intent(this, MainActivity::class.java))
-            "de.hidi.bariero.shortcut.PAUSE" -> if (graph.settings.current.enabled) tunnel.pause(5)
+            "de.hidi.bariero.shortcut.PAUSE" -> if (graph.settings.current.enabled) graph.pause(5)
         }
         finish()
     }
@@ -118,13 +118,14 @@ class RefreshJob : JobService() {
             val job = JobInfo.Builder(ID, ComponentName(context, RefreshJob::class.java))
                 .setPeriodic(TimeUnit.HOURS.toMillis(12))
                 .setRequiredNetworkType(if (wifiOnly) JobInfo.NETWORK_TYPE_UNMETERED else JobInfo.NETWORK_TYPE_ANY)
+                .setRequiresBatteryNotLow(true)
                 .setPersisted(true)
                 .build()
             val scheduler = context.getSystemService(JobScheduler::class.java)
             // Unveraendert neu anzumelden wuerde die Frist jedes Mal von vorn beginnen lassen
             val existing = scheduler.getPendingJob(ID)
             @Suppress("DEPRECATION")
-            if (existing == null || existing.networkType != job.networkType) scheduler.schedule(job)
+            if (existing == null || existing.networkType != job.networkType || !existing.isRequireBatteryNotLow) scheduler.schedule(job)
         }
     }
 }

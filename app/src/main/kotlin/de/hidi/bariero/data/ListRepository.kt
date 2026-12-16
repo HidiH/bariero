@@ -11,6 +11,7 @@ package de.hidi.bariero.data
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.BatteryManager
 import android.os.SystemClock
 import de.hidi.bariero.BuildConfig
 import de.hidi.bariero.core.CustomList
@@ -230,7 +231,8 @@ class ListRepository(
 
     /**
      * Holt nach, was veraltet ist oder zuletzt nicht zu erreichen war. Ohne Netz geschieht nichts.
-     * Die empfohlene Auswahl wiegt je Durchgang etwa 5 MB, im Mobilfunk wird deshalb laenger gewartet.
+     * Die empfohlene Auswahl wiegt je Durchgang etwa 5 MB und rechnet ein paar Sekunden. Am
+     * Ladekabel geschieht das oefter, im Akkubetrieb seltener und im Mobilfunk am seltensten.
      */
     suspend fun refreshIfStale() {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -239,7 +241,11 @@ class ListRepository(
         if (metered && settings.current.wifiOnly) return
 
         val now = System.currentTimeMillis()
-        val maxAge = if (metered) MAX_AGE_METERED else MAX_AGE
+        val maxAge = when {
+            metered -> MAX_AGE_METERED
+            context.getSystemService(BatteryManager::class.java).isCharging -> MAX_AGE_CHARGING
+            else -> MAX_AGE
+        }
         val due = wanted().map { it.id }.filter { id ->
             val state = mutableStates.value[id]
             state == null || state.failed || now - state.checked > maxAge
@@ -357,7 +363,8 @@ class ListRepository(
 
     companion object {
         private const val MAGIC = 0x424C4B31
-        private val MAX_AGE = TimeUnit.HOURS.toMillis(36)
+        private val MAX_AGE_CHARGING = TimeUnit.HOURS.toMillis(24)
+        private val MAX_AGE = TimeUnit.HOURS.toMillis(60)
         private val MAX_AGE_METERED = TimeUnit.DAYS.toMillis(5)
         private val RETRY_AFTER = TimeUnit.MINUTES.toMillis(15)
         private val STATES = MapSerializer(String.serializer(), ListState.serializer())

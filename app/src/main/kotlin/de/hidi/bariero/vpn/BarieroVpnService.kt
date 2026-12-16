@@ -14,7 +14,6 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
-import android.os.PowerManager
 import android.system.OsConstants
 import de.hidi.bariero.core.AppMode
 import de.hidi.bariero.core.Settings
@@ -66,6 +65,7 @@ class BarieroVpnService : VpnService() {
         }
         if (!observing) {
             observing = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) graph.tunnel.alwaysOn = { isAlwaysOn }
             observe()
         }
         scope.launch { if (loop == null) establish() }
@@ -95,13 +95,19 @@ class BarieroVpnService : VpnService() {
         }
         scope.launch {
             val shown = settings.map { Triple(it.enabled, it.pausedUntil, it.dns) }.distinctUntilChanged()
-            combine(shown, graph.tunnel.state) { _, state -> state }.collectLatest { state ->
+            combine(shown, graph.tunnel.state, graph.screen.on) { _, state, on -> state to on }.collectLatest { (state, on) ->
                 if (!settings.value.enabled) return@collectLatest
                 updateNotification(state)
-                // Der Zaehler darf hinterherhinken, und bei dunklem Bildschirm sieht ihn niemand
+                // Bei dunklem Bildschirm sieht sie niemand, beim Einschalten wird sie aufgefrischt
+                if (!on) return@collectLatest
+                var seen = graph.stats.recentlyBlocked()
                 graph.stats.changes.drop(1).conflate().collect {
-                    do delay(NOTIFICATION_DELAY) while (!getSystemService(PowerManager::class.java).isInteractive)
-                    updateNotification(state)
+                    delay(NOTIFICATION_DELAY)
+                    val blocked = graph.stats.recentlyBlocked()
+                    if (blocked != seen) {
+                        seen = blocked
+                        updateNotification(state)
+                    }
                 }
             }
         }
@@ -220,11 +226,13 @@ class BarieroVpnService : VpnService() {
             loop = null
         }
         graph.tunnel.report(TunnelState.OFF)
+        graph.stats.save()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
+        graph.tunnel.alwaysOn = { null }
         scope.cancel()
         synchronized(lock) {
             loop?.close()
@@ -240,6 +248,6 @@ class BarieroVpnService : VpnService() {
         const val FALLBACK_ADDRESS = "192.168.50.1"
         val SERVERS = listOf("203.0.113.1", "203.0.113.2")
         const val REBUILD_DELAY = 1200L
-        const val NOTIFICATION_DELAY = 5000L
+        const val NOTIFICATION_DELAY = 15_000L
     }
 }

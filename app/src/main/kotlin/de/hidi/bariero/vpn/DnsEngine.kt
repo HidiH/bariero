@@ -12,6 +12,7 @@ package de.hidi.bariero.vpn
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.SystemClock
 import de.hidi.bariero.core.Dns
 import de.hidi.bariero.core.Packet
 import de.hidi.bariero.core.Settings
@@ -43,11 +44,19 @@ class DnsEngine(
     private val lists: ListRepository,
     private val stats: StatsRepository,
     private val network: NetworkWatcher,
+    private val screen: ScreenWatcher,
 ) {
 
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val packages = context.packageManager
     private val appNames = ConcurrentHashMap<Int, String>()
+
+    /** Bis dahin hat sich Android womoeglich noch gesperrte Antworten gemerkt */
+    @Volatile
+    private var rememberedUntil = 0L
+
+    /** Wirkt ein Freigeben erst spaeter, weil Android nicht noch einmal fragt? */
+    val blocksRemembered get() = SystemClock.elapsedRealtime() < rememberedUntil
 
     private val workers = Dispatchers.IO.limitedParallelism(MAX_PARALLEL)
     private val pending = AtomicInteger()
@@ -92,7 +101,7 @@ class DnsEngine(
         // Vor der Antwort nachsehen: danach ist der Socket der App womoeglich schon zu
         val app = owner(packet)
         if (verdict.blocked) {
-            reply(packet.udpReply(Dns.blocked(query, question)))
+            reply(packet.udpReply(Dns.blocked(query, question, blockedTtl())))
             stats.record(question.host, verdict, app)
             return
         }
@@ -117,6 +126,16 @@ class DnsEngine(
                 pending.decrementAndGet()
             }
         }
+    }
+
+    /**
+     * Manche Apps fragen gesperrte Adressen im Sekundentakt an und wecken jedes Mal das Geraet. Bei
+     * dunklem Bildschirm gibt gerade niemand etwas frei, da darf sich Android die Antwort merken.
+     */
+    private fun blockedTtl(): Int {
+        if (screen.on.value) return TTL_SCREEN_ON
+        rememberedUntil = SystemClock.elapsedRealtime() + TTL_SCREEN_OFF * 1000L
+        return TTL_SCREEN_OFF
     }
 
     private fun succeeded() {
@@ -149,6 +168,8 @@ class DnsEngine(
 
     companion object {
         private const val DNS_PORT = 53
+        private const val TTL_SCREEN_ON = 5
+        private const val TTL_SCREEN_OFF = 300
         private const val MAX_PARALLEL = 64
         private const val MAX_PENDING = 512
         private const val TROUBLE_AFTER = 6

@@ -77,6 +77,11 @@ class TunnelController(private val context: Context, private val settings: Setti
         mutableFlush.tryEmit(Unit)
     }
 
+    /** Ob Android den Dienst von selbst wieder startet. Null, solange er nicht laeuft. */
+    @Volatile
+    var alwaysOn: () -> Boolean? = { null }
+        internal set
+
     internal fun report(state: TunnelState) {
         mutableState.value = state
     }

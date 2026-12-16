@@ -30,7 +30,8 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Das Original schrieb bei jeder einzelnen DNS-Anfrage die ganze Statistik auf dem Hauptthread und
- * fror dadurch ein. Hier wird im Speicher gezaehlt und hoechstens einmal je Minute gespeichert.
+ * fror dadurch ein. Hier wird im Speicher gezaehlt und nur selten gespeichert: lieber fehlen nach
+ * einem Absturz ein paar Minuten, als dass das Geraet staendig schreibt.
  */
 class StatsRepository(context: Context, private val scope: CoroutineScope) {
 
@@ -91,6 +92,11 @@ class StatsRepository(context: Context, private val scope: CoroutineScope) {
         version.update { it + 1 }
     }
 
+    /** Sofort speichern, etwa beim Ausschalten. */
+    fun save() {
+        scope.launch(Dispatchers.IO) { disk.withLock { write() } }
+    }
+
     private fun saveSoon() {
         if (!saveScheduled.compareAndSet(false, true)) return
         scope.launch(Dispatchers.IO) {
@@ -109,6 +115,6 @@ class StatsRepository(context: Context, private val scope: CoroutineScope) {
     }
 
     private companion object {
-        const val SAVE_DELAY = 60_000L
+        const val SAVE_DELAY = 10 * 60_000L
     }
 }

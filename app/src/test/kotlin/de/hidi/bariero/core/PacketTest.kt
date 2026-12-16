@@ -83,19 +83,21 @@ class PacketTest {
     @Test fun blockedAnswers() {
         val a = query("ads.com", Dns.TYPE_A, edns = true)
         val question = Dns.question(a)!!
-        val reply = Dns.blocked(a, question)
+        val reply = Dns.blocked(a, question, 5)
         assertEquals(Dns.id(a), Dns.id(reply))
         assertTrue(Dns.answers(reply, a, question))
         assertEquals("eine Antwort, keine Zusaetze", listOf<Byte>(0, 1, 0, 1, 0, 0, 0, 0), reply.slice(4..11))
         assertEquals("NOERROR", 0x80.toByte(), reply[3])
-        assertEquals(listOf<Byte>(0, 4, 0, 0, 0, 0), reply.takeLast(6))
+        assertEquals("Dauer, Laenge, 0.0.0.0", listOf<Byte>(0, 0, 0, 5, 0, 4, 0, 0, 0, 0), reply.takeLast(10))
 
         val aaaa = query("ads.com", Dns.TYPE_AAAA)
-        assertEquals(28 + (aaaa.size), Dns.blocked(aaaa, Dns.question(aaaa)!!).size)
+        assertEquals(28 + (aaaa.size), Dns.blocked(aaaa, Dns.question(aaaa)!!, 5).size)
 
         val https = query("ads.com", 65)
-        val empty = Dns.blocked(https, Dns.question(https)!!)
-        assertEquals(listOf<Byte>(0, 1, 0, 0), empty.slice(4..7))
+        val empty = Dns.blocked(https, Dns.question(https)!!, 5)
+        assertEquals("keine Antwort, aber ein SOA", listOf<Byte>(0, 1, 0, 0, 0, 1, 0, 0), empty.slice(4..11))
+        assertEquals(https.size + 12 + 22, empty.size)
+        assertEquals("so lange merken", listOf<Byte>(0, 0, 0, 5), empty.takeLast(4))
     }
 
     @Test fun failureAnswer() {
@@ -106,10 +108,10 @@ class PacketTest {
     @Test fun onlyMatchingAnswersAreAccepted() {
         val q = query("a.de", 1)
         val question = Dns.question(q)!!
-        val good = Dns.blocked(q, question)
+        val good = Dns.blocked(q, question, 5)
         assertTrue(Dns.answers(good, q, question))
         assertFalse("andere Nummer", Dns.answers(Dns.withId(good, 7), q, question))
-        assertFalse("andere Frage", Dns.answers(Dns.blocked(query("b.de", 1), Dns.question(query("b.de", 1))!!), q, question))
+        assertFalse("andere Frage", Dns.answers(Dns.blocked(query("b.de", 1), Dns.question(query("b.de", 1))!!, 5), q, question))
         assertFalse("eine Frage ist keine Antwort", Dns.answers(q, q, question))
         assertFalse(Dns.answers(ByteArray(3), q, question))
     }
@@ -127,7 +129,7 @@ class PacketTest {
             packet.tcpReset()
             val payload = packet.udpPayload() ?: return@repeat
             val question = Dns.question(payload) ?: return@repeat
-            assertNotNull(packet.udpReply(Dns.blocked(payload, question)))
+            assertNotNull(packet.udpReply(Dns.blocked(payload, question, 5)))
         }
     }
 

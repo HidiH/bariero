@@ -72,6 +72,7 @@ enum class Screen(
     SETTINGS(R.string.tab_settings, R.drawable.ic_settings, label = R.string.tab_settings_short),
     RULES(R.string.rules_title, R.drawable.ic_lists, LISTS),
     DNS(R.string.dns_title, R.drawable.ic_dns, SETTINGS),
+    RELIABILITY(R.string.settings_reliability, R.drawable.ic_shield, SETTINGS),
     ABOUT(R.string.about_title, R.drawable.ic_shield, SETTINGS),
     ;
 
@@ -131,6 +132,7 @@ fun AppRoot(graph: AppGraph) {
                                     Screen.SETTINGS -> SettingsScreen(graph) { screen = it }
                                     Screen.RULES -> RulesScreen(graph) { screen = Screen.LISTS }
                                     Screen.DNS -> DnsScreen(graph) { screen = Screen.SETTINGS }
+                                    Screen.RELIABILITY -> ReliabilityScreen(graph) { screen = Screen.SETTINGS }
                                     Screen.ABOUT -> AboutScreen { screen = Screen.SETTINGS }
                                 }
                             }

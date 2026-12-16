@@ -48,16 +48,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,9 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.hidi.bariero.R
-import de.hidi.bariero.data.Autostart
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -269,22 +263,6 @@ fun ago(time: Long, now: Long = System.currentTimeMillis()): String =
     else DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString()
         // Deutsch liefert "Vor 5 Minuten", steht hier aber oft mitten im Satz
         .replaceFirstChar { it.lowercase() }
-
-/** Wird nach jeder Rueckkehr in die App neu abgefragt, etwa aus den Einstellungen. */
-@Composable
-fun rememberAutostart(): Autostart.State {
-    val context = LocalContext.current
-    var state by remember { mutableStateOf(Autostart.state(context)) }
-    LifecycleResumeEffect(Unit) {
-        state = Autostart.state(context)
-        onPauseOrDispose {}
-    }
-    return state
-}
-
-fun Context.openAutostart() {
-    Autostart.intents(this).any { openOrIgnore(it) }
-}
 
 fun Context.openLink(url: String) = openOrIgnore(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 

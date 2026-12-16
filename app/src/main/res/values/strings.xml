@@ -86,9 +86,27 @@
     <string name="notice_lists_failed_text">They could not be loaded. Check your connection.</string>
     <string name="notice_lists_action">Go to lists</string>
 
-    <string name="autostart_title">Autostart is off</string>
-    <string name="autostart_question">Your device does not let Bariero start on its own. After a restart or an update the filter would stay off until you open the app.\n\nTurn on “Bariero” in the list that opens next.</string>
-    <string name="autostart_text">After a restart or an update the filter stays off until you open the app.</string>
+    <string name="action_set_up">Set up</string>
+    <string name="action_is_set">Is on</string>
+    <string name="safe_dialog_title">Keep the filter running</string>
+    <string name="safe_dialog_text">Android or the maker of your device may stop Bariero in the background. These settings prevent that:</string>
+    <string name="safe_notice_text">Otherwise the filter may stay off after a restart or an update.</string>
+    <string name="safe_intro">Bariero checks this again every time you come back here.</string>
+    <string name="safe_ok">Set up</string>
+    <string name="safe_missing">Still missing</string>
+    <string name="safe_unknown">Cannot be checked, please have a look</string>
+    <string name="safe_background">Allow background activity</string>
+    <string name="safe_background_why">You set Bariero to “Restricted”. Change battery usage to “Unrestricted”.</string>
+    <string name="safe_autostart">Autostart</string>
+    <string name="safe_autostart_why">Lets Bariero start on its own after a restart or an update. Turn on “Bariero” in the list.</string>
+    <string name="safe_always_on">Always-on VPN</string>
+    <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow next to “Bariero” and turn it on.</string>
+    <string name="safe_battery">Exempt from battery saving</string>
+    <string name="safe_battery_why">Otherwise Android slows Bariero down when the device is idle. The filter itself hardly uses any power.</string>
+    <string name="safe_unused">Do not pause when unused</string>
+    <string name="safe_unused_why">Android shuts down apps you have not opened for months. This only matters if the filter is off for a long time.</string>
+    <string name="safe_guide">More tips for your device</string>
+    <string name="safe_guide_text">Step-by-step guides on dontkillmyapp.com (English)</string>
     <string name="number_today">blocked today</string>
     <string name="number_share">of all requests</string>
     <string name="number_total">blocked in total</string>
@@ -212,15 +230,8 @@
     <string name="settings_local_names_text">Lets your router answer addresses such as fritz.box</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_reliability">Reliability</string>
-    <string name="settings_always_on">Always-on VPN</string>
-    <string name="settings_always_on_text">Android then starts Bariero by itself after a reboot</string>
-    <string name="settings_autostart">Autostart</string>
-    <string name="settings_autostart_ok">Allowed, the filter comes back on its own</string>
-    <string name="settings_autostart_denied">Off, the filter stays off after a restart or update</string>
-    <string name="settings_autostart_unknown">Check that Bariero is turned on there</string>
-    <string name="settings_battery">Battery optimization</string>
-    <string name="settings_battery_ok">Bariero is exempt, everything is fine</string>
-    <string name="settings_battery_text">Exempt Bariero, otherwise Android may stop it</string>
+    <string name="settings_keep_running">Keep the filter running</string>
+    <string name="settings_keep_running_text">Everything that can be checked is set up</string>
     <string name="settings_tile">Quick settings tile</string>
     <string name="settings_tile_text">Turn Bariero on and off from the status bar</string>
     <string name="settings_wifi_only">Update lists on Wi-Fi only</string>
@@ -310,6 +321,10 @@
     <plurals name="tidy_done">
         <item quantity="one">%1$s rule removed</item>
         <item quantity="other">%1$s rules removed</item>
+    </plurals>
+    <plurals name="safe_notice_title">
+        <item quantity="one">%1$d setting is missing</item>
+        <item quantity="other">%1$d settings are missing</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="one">%1$d minute</item>

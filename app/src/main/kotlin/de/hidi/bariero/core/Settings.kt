@@ -60,10 +60,12 @@ data class Settings(
     val dynamicColor: Boolean = false,
     val automation: Boolean = false,
 
-    /** Nach der Autostart-Erlaubnis von HyperOS wurde schon gefragt */
-    val autostartAsked: Boolean = false,
+    /** Der Dialog zu fehlenden Einstellungen war schon da */
+    val reliabilityAsked: Boolean = false,
     /** Der Hinweis auf dem Startbildschirm wurde ausgeblendet */
-    val autostartHintHidden: Boolean = false,
+    val reliabilityHidden: Boolean = false,
+    /** Wo sich der Autostart nicht abfragen laesst: der Nutzer sagt, er sei eingeschaltet */
+    val autostartConfirmed: Boolean = false,
 ) {
     fun isPaused(now: Long) = pausedUntil > now
 
@@ -107,8 +109,9 @@ data class Backup(
         settings?.copy(
             enabled = current.enabled,
             pausedUntil = current.pausedUntil,
-            autostartAsked = current.autostartAsked,
-            autostartHintHidden = current.autostartHintHidden,
+            reliabilityAsked = current.reliabilityAsked,
+            reliabilityHidden = current.reliabilityHidden,
+            autostartConfirmed = current.autostartConfirmed,
         ) ?: current
 
     companion object {

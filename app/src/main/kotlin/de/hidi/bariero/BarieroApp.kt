@@ -15,12 +15,14 @@ import de.hidi.bariero.core.UserLists
 import de.hidi.bariero.data.AppsRepository
 import de.hidi.bariero.data.Journal
 import de.hidi.bariero.data.ListRepository
+import de.hidi.bariero.data.Reliability
 import de.hidi.bariero.data.SettingsStore
 import de.hidi.bariero.data.StatsRepository
 import de.hidi.bariero.data.UserListStore
 import de.hidi.bariero.vpn.DnsEngine
 import de.hidi.bariero.vpn.NetworkWatcher
 import de.hidi.bariero.vpn.RefreshJob
+import de.hidi.bariero.vpn.ScreenWatcher
 import de.hidi.bariero.vpn.TunnelController
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,7 @@ class BarieroApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Journal.info("Start, Fassung ${BuildConfig.VERSION_NAME}, Android ${android.os.Build.VERSION.SDK_INT}")
+        Reliability.lastExit(this)?.let(Journal::info)
         graph = AppGraph(this)
         RefreshJob.schedule(this, graph.settings.current.wifiOnly)
     }
@@ -56,7 +59,8 @@ class AppGraph(context: Context) {
     val lists = ListRepository(context, scope, settings, userLists)
     val apps = AppsRepository(context)
     val network = NetworkWatcher(context)
-    val engine = DnsEngine(context, scope, settings, lists, stats, network)
+    val screen = ScreenWatcher(context)
+    val engine = DnsEngine(context, scope, settings, lists, stats, network, screen)
     val tunnel = TunnelController(context, settings)
 
     init {
@@ -68,14 +72,21 @@ class AppGraph(context: Context) {
         }
     }
 
-    /** Aendert die eigenen Regeln und sorgt dafuer, dass neue Sperren sofort greifen. */
+    /** Haelt den Filter an. */
+    fun pause(minutes: Int) {
+        tunnel.pause(minutes)
+        if (engine.blocksRemembered) tunnel.flushDnsCache()
+    }
+
+    /** Aendert die eigenen Regeln und sorgt dafuer, dass sie sofort greifen. */
     suspend fun changeRules(change: (UserLists) -> UserLists) {
         val before = userLists.lists.value
         userLists.update(change)
         val after = userLists.lists.value
-        // Beim Freigeben ist das nicht noetig: gesperrte Antworten merkt sich Android nur Sekunden
+        // Beim Freigeben ist das selten noetig: gesperrte Antworten merkt sich Android nur Sekunden,
+        // ausser die App hat bei dunklem Bildschirm gefragt
         val stricter = (after.blocked - before.blocked.toSet()).isNotEmpty() || (before.allowed - after.allowed.toSet()).isNotEmpty()
-        if (stricter) tunnel.flushDnsCache()
+        if (stricter || engine.blocksRemembered) tunnel.flushDnsCache()
     }
 
     private companion object {

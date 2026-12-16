@@ -16,7 +16,7 @@ class SettingsTest {
         assertFalse(applied.enabled)
         assertEquals(9, applied.pausedUntil)
         assertEquals(setOf("oisd.big"), applied.lists)
-        assertTrue("gehoert zum Geraet", read.settingsFor(Settings(autostartAsked = true)).autostartAsked)
+        assertTrue("gehoert zum Geraet", read.settingsFor(Settings(reliabilityAsked = true)).reliabilityAsked)
     }
 
     @Test fun restoringKeepsWhatIsThere() {

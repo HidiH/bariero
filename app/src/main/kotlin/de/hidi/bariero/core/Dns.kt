@@ -17,8 +17,9 @@ object Dns {
     const val TYPE_AAAA = 28
 
     private const val HEADER = 12
-    private const val BLOCKED_TTL = 3 // Sekunden. Kurz, damit Freigeben und Pause sofort wirken.
     private const val RCODE_SERVFAIL = 2
+    private const val TYPE_SOA = 6
+    private const val SOA = 22
 
     class Question(val host: String, val type: Int, val end: Int)
 
@@ -49,21 +50,39 @@ object Dns {
         return Question(name.toString(), u16(message, at), at + 4)
     }
 
-    /** "Gibt es, zeigt aber ins Leere": 0.0.0.0 beziehungsweise ::, sonst eine leere Antwort. */
-    fun blocked(query: ByteArray, question: Question): ByteArray {
+    /**
+     * "Gibt es, zeigt aber ins Leere": 0.0.0.0 beziehungsweise ::, sonst eine leere Antwort.
+     *
+     * @param ttl so viele Sekunden darf sich Android die Antwort merken und fragt nicht wieder
+     */
+    fun blocked(query: ByteArray, question: Question, ttl: Int): ByteArray {
         val address = when (question.type) {
             TYPE_A -> 4
             TYPE_AAAA -> 16
-            else -> return reply(query, question, rcode = 0, answers = 0, extra = 0)
+            else -> return nothing(query, question, ttl)
         }
         val response = reply(query, question, rcode = 0, answers = 1, extra = 12 + address)
         var at = question.end
         at = put16(response, at, 0xC000 or HEADER) // Name: siehe Frage
         at = put16(response, at, question.type)
         at = put16(response, at, 1) // Klasse IN
-        at = put16(response, at, 0)
-        at = put16(response, at, BLOCKED_TTL)
+        at = put32(response, at, ttl)
         put16(response, at, address)
+        return response
+    }
+
+    /** Leere Antwort. Erst der SOA-Eintrag erlaubt es Android, sich auch die zu merken. */
+    private fun nothing(query: ByteArray, question: Question, ttl: Int): ByteArray {
+        val response = reply(query, question, rcode = 0, answers = 0, extra = 12 + SOA)
+        put16(response, 8, 1)
+        var at = question.end
+        at = put16(response, at, 0xC000 or HEADER)
+        at = put16(response, at, TYPE_SOA)
+        at = put16(response, at, 1)
+        at = put32(response, at, ttl)
+        at = put16(response, at, SOA)
+        at += 2 // zwei leere Namen: Server und Verwalter
+        for (value in intArrayOf(1, 3600, 600, 86400, ttl)) at = put32(response, at, value)
         return response
     }
 
@@ -120,6 +139,8 @@ object Dns {
         (16..31).map { ".$it.172.in-addr.arpa" }
 
     private fun u16(b: ByteArray, at: Int) = (b[at].toInt() and 0xFF shl 8) or (b[at + 1].toInt() and 0xFF)
+
+    private fun put32(b: ByteArray, at: Int, value: Int) = put16(b, put16(b, at, value ushr 16), value)
 
     private fun put16(b: ByteArray, at: Int, value: Int): Int {
         b[at] = (value shr 8).toByte()

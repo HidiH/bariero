@@ -17,7 +17,6 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,11 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.hidi.bariero.AppGraph
 import de.hidi.bariero.BuildConfig
@@ -64,9 +63,9 @@ import de.hidi.bariero.R
 import de.hidi.bariero.core.Backup
 import de.hidi.bariero.core.Settings
 import de.hidi.bariero.core.ThemeMode
-import de.hidi.bariero.data.Autostart
 import de.hidi.bariero.data.DnsServers
 import de.hidi.bariero.data.Journal
+import de.hidi.bariero.data.SafeState
 import de.hidi.bariero.data.createBackup
 import de.hidi.bariero.vpn.DnsEngine
 import de.hidi.bariero.vpn.RefreshJob
@@ -85,11 +84,6 @@ fun SettingsScreen(graph: AppGraph, open: (Screen) -> Unit) {
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     var askClear by rememberSaveable { mutableStateOf(false) }
-    var batteryFree by remember { mutableStateOf(true) }
-    LifecycleResumeEffect(Unit) {
-        batteryFree = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
-        onPauseOrDispose {}
-    }
 
     ScreenList(title = stringResource(R.string.tab_settings)) {
         item {
@@ -112,25 +106,13 @@ fun SettingsScreen(graph: AppGraph, open: (Screen) -> Unit) {
         item {
             SectionTitle(stringResource(R.string.settings_reliability))
             Panel {
+                val missing = rememberSafeguards(graph).count { it.value == SafeState.MISSING }
                 SettingRow(
-                    title = stringResource(R.string.settings_always_on), text = stringResource(R.string.settings_always_on_text),
-                    onClick = { context.openOrIgnore(Intent(AndroidSettings.ACTION_VPN_SETTINGS)) },
-                )
-                if (Autostart.needed) SettingRow(
-                    title = stringResource(R.string.settings_autostart),
-                    text = stringResource(
-                        when (rememberAutostart()) {
-                            Autostart.State.ALLOWED -> R.string.settings_autostart_ok
-                            Autostart.State.DENIED -> R.string.settings_autostart_denied
-                            Autostart.State.UNKNOWN -> R.string.settings_autostart_unknown
-                        },
-                    ),
-                    onClick = { context.openAutostart() },
-                )
-                SettingRow(
-                    title = stringResource(R.string.settings_battery),
-                    text = stringResource(if (batteryFree) R.string.settings_battery_ok else R.string.settings_battery_text),
-                    onClick = { context.openOrIgnore(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
+                    title = stringResource(R.string.settings_keep_running),
+                    text = if (missing == 0) stringResource(R.string.settings_keep_running_text)
+                    else pluralStringResource(R.plurals.safe_notice_title, missing, missing),
+                    icon = if (missing == 0) R.drawable.ic_shield else R.drawable.ic_warning,
+                    onClick = { open(Screen.RELIABILITY) },
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) SettingRow(
                     title = stringResource(R.string.settings_tile), text = stringResource(R.string.settings_tile_text),
@@ -488,6 +470,7 @@ private val LICENSES = listOf(
     Triple("AndroidX, Jetpack Compose", "Apache 2.0", "https://developer.android.com/jetpack"),
     Triple("Kotlin, kotlinx", "Apache 2.0", "https://kotlinlang.org"),
     Triple("OkHttp, Okio", "Apache 2.0", "https://square.github.io/okhttp/"),
+    Triple("AutoStarter, i2pd-android", "MIT, BSD", "https://github.com/judemanutd/AutoStarter"),
     Triple("Public Suffix List", "MPL 2.0", "https://publicsuffix.org"),
     Triple("Material Icons", "Apache 2.0", "https://fonts.google.com/icons"),
 )

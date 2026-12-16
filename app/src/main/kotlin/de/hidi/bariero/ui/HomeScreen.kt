@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -46,7 +45,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +69,6 @@ import de.hidi.bariero.AppGraph
 import de.hidi.bariero.R
 import de.hidi.bariero.core.StatsSnapshot
 import de.hidi.bariero.core.StatsStore
-import de.hidi.bariero.data.Autostart
 import de.hidi.bariero.vpn.TunnelState
 import de.hidi.bariero.vpn.startOfToday
 import java.util.Date
@@ -79,7 +76,7 @@ import java.util.Date
 @Composable
 fun HomeScreen(graph: AppGraph, open: (Screen) -> Unit) {
     val stats by graph.stats.snapshots.collectAsStateWithLifecycle(graph.stats.latest)
-    AutostartDialog(graph)
+    ReliabilityDialog(graph) { open(Screen.RELIABILITY) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 720.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -107,29 +104,6 @@ fun HomeScreen(graph: AppGraph, open: (Screen) -> Unit) {
             }
         }
     }
-}
-
-/** Fragt einmal nach, sobald der Filter laeuft; danach erinnert nur noch der Hinweis. */
-@Composable
-private fun AutostartDialog(graph: AppGraph) {
-    val context = LocalContext.current
-    val settings by graph.settings.settings.collectAsStateWithLifecycle()
-    val state by graph.tunnel.state.collectAsStateWithLifecycle()
-    if (settings.autostartAsked || state != TunnelState.ON || rememberAutostart() != Autostart.State.DENIED) return
-    fun done() = graph.settings.update { it.copy(autostartAsked = true) }
-    AlertDialog(
-        onDismissRequest = ::done,
-        icon = { Icon(painterResource(R.drawable.ic_power), contentDescription = null) },
-        title = { Text(stringResource(R.string.autostart_title)) },
-        text = { Text(stringResource(R.string.autostart_question)) },
-        confirmButton = {
-            TextButton(onClick = {
-                done()
-                context.openAutostart()
-            }) { Text(stringResource(R.string.action_open_settings)) }
-        },
-        dismissButton = { TextButton(::done) { Text(stringResource(R.string.action_later)) } },
-    )
 }
 
 @Composable
@@ -236,7 +210,7 @@ private fun Controls(graph: AppGraph, running: Boolean, paused: Boolean, toggle:
                 TurnOff(graph)
             }
             else -> {
-                PauseButton { graph.tunnel.pause(it) }
+                PauseButton { graph.pause(it) }
                 TurnOff(graph)
             }
         }
@@ -313,17 +287,7 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
             stringResource(R.string.notice_apps_action), { open(Screen.APPS) },
         )
     }
-    if (state == TunnelState.ON && settings.autostartAsked && !settings.autostartHintHidden &&
-        rememberAutostart() == Autostart.State.DENIED
-    ) {
-        NoticeCard(
-            stringResource(R.string.autostart_title),
-            stringResource(R.string.autostart_text),
-            stringResource(R.string.action_open_settings),
-            { context.openAutostart() },
-            onHide = { graph.settings.update { it.copy(autostartHintHidden = true) } },
-        )
-    }
+    ReliabilityNotice(graph) { open(Screen.RELIABILITY) }
     val nothingSelected = settings.lists.isEmpty() && settings.customLists.isEmpty()
     when {
         nothingSelected -> NoticeCard(
