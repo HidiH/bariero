@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/shortcut_pause"
+        android:shortcutId="pause"
+        android:shortcutShortLabel="@string/action_pause_5">
+        <intent
+            android:action="de.hidi.bariero.shortcut.PAUSE"
+            android:targetClass="de.hidi.bariero.vpn.ShortcutActivity"
+            android:targetPackage="de.hidi.bariero" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_power"
+        android:shortcutId="toggle"
+        android:shortcutShortLabel="@string/shortcut_toggle">
+        <intent
+            android:action="de.hidi.bariero.shortcut.TOGGLE"
+            android:targetClass="de.hidi.bariero.vpn.ShortcutActivity"
+            android:targetPackage="de.hidi.bariero" />
+    </shortcut>
+</shortcuts>

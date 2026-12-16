@@ -1,0 +1,29 @@
+.DS_Store
+
+# Schluessel und Zugangsdaten
+keystore*.properties
+*.jks
+*.keystore
+local.properties
+
+# Gebautes
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+*.log
+
+# Entwicklungsumgebung
+.idea/
+*.iml
+captures/
+
+# Private Listen, Ausnahmen und Sicherungen vom eigenen Geraet
+/privat/
+*.bariero.json
+*.blockada.json
+gesperrt.txt
+erlaubt.txt
+merged_blocklist
+shared_prefs/

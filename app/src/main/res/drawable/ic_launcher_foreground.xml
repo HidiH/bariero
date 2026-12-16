@@ -1,0 +1,24 @@
+<!-- Schranke: gestreifter Balken auf zwei Fuessen, zwei Warnlichter -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M36,59 H42 V76 A2,2 0 0 1 40,78 H38 A2,2 0 0 1 36,76 Z M66,59 H72 V76 A2,2 0 0 1 70,78 H68 A2,2 0 0 1 66,76 Z" />
+        <path
+            android:fillColor="#E5383B"
+            android:pathData="M39,29.5 A4.5,4.5 0 1 1 39,38.5 A4.5,4.5 0 1 1 39,29.5 Z M69,29.5 A4.5,4.5 0 1 1 69,38.5 A4.5,4.5 0 1 1 69,29.5 Z" />
+    </group>
+    <group>
+        <clip-path android:pathData="M29,41 H79 A4,4 0 0 1 83,45 V55 A4,4 0 0 1 79,59 H29 A4,4 0 0 1 25,55 V45 A4,4 0 0 1 29,41 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M29,41 H79 A4,4 0 0 1 83,45 V55 A4,4 0 0 1 79,59 H29 A4,4 0 0 1 25,55 V45 A4,4 0 0 1 29,41 Z" />
+        <path
+            android:fillColor="#E5383B"
+            android:pathData="M13,59 L22,59 L34,41 L25,41 Z M31,59 L40,59 L52,41 L43,41 Z M49,59 L58,59 L70,41 L61,41 Z M67,59 L76,59 L88,41 L79,41 Z M85,59 L94,59 L106,41 L97,41 Z" />
+    </group>
+</vector>
