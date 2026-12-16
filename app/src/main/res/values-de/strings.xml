@@ -101,9 +101,9 @@
     <string name="safe_always_on">Durchgehend aktives VPN</string>
     <string name="safe_always_on_why">Android sorgt dann selbst dafür, dass der Filter läuft. Tippe bei „Bariero“ auf das Zahnrad oder den Pfeil und schalte es ein.</string>
     <string name="safe_battery">Vom Akkusparen ausnehmen</string>
-    <string name="safe_battery_why">Sonst bremst Android Bariero, wenn das Gerät ruht. Der Filter selbst braucht kaum Strom.</string>
+    <string name="safe_battery_why">Bariero ist auf Stromsparen ausgelegt: Nur winzige DNS-Anfragen laufen hindurch, und bei dunklem Bildschirm ruht der Rest. Du kannst es unbesorgt ausnehmen. Vor höherem Akkuverbrauch warnt Android hier bei jeder App. Ohne Ausnahme bremst es den Filter, wenn das Gerät ruht.</string>
     <string name="safe_unused">Bei Nichtbenutzung nicht pausieren</string>
-    <string name="safe_unused_why">Android legt Apps still, die du monatelang nicht öffnest. Das betrifft Bariero nur, wenn der Filter lange aus ist.</string>
+    <string name="safe_unused_why">Android legt Apps still, die du monatelang nicht öffnest. Bariero arbeitet aber auch, ohne dass du es öffnest. Schalte das Pausieren aus, das kostet keinen zusätzlichen Strom.</string>
     <string name="safe_guide">Mehr Tipps für dein Gerät</string>
     <string name="safe_guide_text">Anleitungen auf dontkillmyapp.com (englisch)</string>
     <string name="number_today">heute gesperrt</string>

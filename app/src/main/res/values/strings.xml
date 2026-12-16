@@ -102,9 +102,9 @@
     <string name="safe_always_on">Always-on VPN</string>
     <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow next to “Bariero” and turn it on.</string>
     <string name="safe_battery">Exempt from battery saving</string>
-    <string name="safe_battery_why">Otherwise Android slows Bariero down when the device is idle. The filter itself hardly uses any power.</string>
+    <string name="safe_battery_why">Bariero is built to save power: only tiny DNS requests pass through it, and it rests while the screen is off. You can safely exempt it. Android warns about battery life here for every app. Without the exemption it slows the filter down when the device is idle.</string>
     <string name="safe_unused">Do not pause when unused</string>
-    <string name="safe_unused_why">Android shuts down apps you have not opened for months. This only matters if the filter is off for a long time.</string>
+    <string name="safe_unused_why">Android shuts down apps you have not opened for months. Bariero does its work without being opened. Turn the pausing off, it does not cost any extra power.</string>
     <string name="safe_guide">More tips for your device</string>
     <string name="safe_guide_text">Step-by-step guides on dontkillmyapp.com (English)</string>
     <string name="number_today">blocked today</string>
