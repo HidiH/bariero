@@ -17,6 +17,8 @@ Es besteht keine Verbindung zur Blocka AB.
 - 20 DNS-Anbieter, verschlüsselt (DNS over HTTPS), oder ein eigener Server
 - Namen im Heimnetz wie `fritz.box` beantwortet weiter der Router
 - Regeln, Listen und Einstellungen in eine Datei sichern und wiederherstellen
+- Prüft, ob Android oder der Gerätehersteller den Filter im Hintergrund beenden könnte, und führt zur passenden Einstellung
+- Überflüssige eigene Regeln finden und entfernen
 - Kachel in den Schnelleinstellungen, Verknüpfungen, Steuerung durch Tasker und ähnliche Apps
 
 Kein Konto, keine Werbung, keine Auswertung.
