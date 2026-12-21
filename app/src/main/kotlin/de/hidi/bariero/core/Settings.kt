@@ -76,8 +76,8 @@ data class Settings(
 
         /**
          * Gemessen am 16.12.2026 an 3570 lebenden Werbeadressen, auf die sich mindestens drei
-         * unbeteiligte Listen einigen: 96 % gesperrt (OISD Small allein: 46 %), ohne dass es eine
-         * von 90 wichtigen Adressen traefe, ausser Google Analytics und der IVW-Zaehlung.
+         * unbeteiligte Listen einigen: 96 % gesperrt (OISD Small allein: 46 %), und von 97 oft gebrauchten
+         * Adressen nur Google Analytics und die IVW-Zaehlung.
          */
         val DEFAULT_LISTS = setOf("hagezi.pro", "hagezi.tif", "adguard")
     }

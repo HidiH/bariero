@@ -86,9 +86,10 @@ fun HistoryChart(all: List<HourStats>, modifier: Modifier = Modifier) {
         val highest = niceCeiling(hours.maxOf { it.blocked + it.allowed })
         val ticks = remember(hours) { listOf(0, 6, 12, 18).map { it to time(hours[it].hour) } }
         Canvas(
-            Modifier.fillMaxWidth().height(150.dp).pointerInput(hours) {
+            Modifier.fillMaxWidth().height(150.dp).pointerInput(hours, highest) {
                 detectTapGestures { at ->
-                    val index = (at.x / (size.width / HOURS.toFloat())).toInt().coerceIn(0, HOURS - 1)
+                    val gutter = measurer.measure(highest.formatted(), labelStyle).size.width + 6.dp.toPx()
+                    val index = ((at.x - gutter) / ((size.width - gutter) / HOURS.toFloat())).toInt().coerceIn(0, HOURS - 1)
                     val hour = hours[index].hour
                     selectedHour = if (selectedHour == hour) null else hour
                 }
@@ -96,20 +97,22 @@ fun HistoryChart(all: List<HourStats>, modifier: Modifier = Modifier) {
         ) {
             val labelHeight = 18.dp.toPx()
             val base = size.height - labelHeight
-            val slot = size.width / HOURS
+            // Eigener Rand fuer die Achsenbeschriftung, sonst verdecken die Saeulen sie
+            val gutter = measurer.measure(highest.formatted(), labelStyle).size.width + 6.dp.toPx()
+            val slot = (size.width - gutter) / HOURS
             val bar = minOf(slot * 0.68f, 24.dp.toPx())
             val gap = 2.dp.toPx()
             val radius = minOf(4.dp.toPx(), bar / 2)
 
             for (part in listOf(0.5f, 1f)) {
                 val y = base - (base - labelHeight) * part
-                drawLine(line, Offset(0f, y), Offset(size.width, y), 1f)
-                drawText(measurer, (highest * part).toInt().formatted(), Offset(0f, y - 15.dp.toPx()), labelStyle)
+                drawLine(line, Offset(gutter, y), Offset(size.width, y), 1f)
+                drawText(measurer, (highest * part).toInt().formatted(), Offset(0f, y - 8.dp.toPx()), labelStyle)
             }
-            drawLine(line, Offset(0f, base), Offset(size.width, base), 1f)
+            drawLine(line, Offset(gutter, base), Offset(size.width, base), 1f)
 
             hours.forEachIndexed { i, hour ->
-                val left = i * slot + (slot - bar) / 2
+                val left = gutter + i * slot + (slot - bar) / 2
                 val scale = (base - labelHeight) / highest
                 val fade = if (selectedHour == null || hour.hour == selectedHour) 1f else 0.35f
                 val blockedTop = base - hour.blocked * scale
@@ -125,7 +128,7 @@ fun HistoryChart(all: List<HourStats>, modifier: Modifier = Modifier) {
                 }
             }
             for ((index, label) in ticks) {
-                drawText(measurer, label, Offset(index * slot, base + 3.dp.toPx()), labelStyle)
+                drawText(measurer, label, Offset(gutter + index * slot, base + 3.dp.toPx()), labelStyle)
             }
         }
     }

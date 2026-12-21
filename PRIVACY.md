@@ -1,0 +1,29 @@
+# Privacy
+
+Bariero has no account, no ads and no analytics, and the project runs no server.
+
+## What leaves the device
+
+- **DNS requests that are not blocked** go to the DNS server you chose in the settings (by default
+  Cloudflare, encrypted). Names from your home network go to your router. The DNS provider can see
+  which addresses you look up; that is how DNS works. Pick a provider you trust.
+- **Blocklists** are downloaded directly from their authors (for example GitHub, oisd.nl,
+  adguardteam.github.io). These servers see your IP address and the app version in the User-Agent.
+- **Links** you open in the app (websites of list authors, dontkillmyapp.com) open in your browser.
+
+Nothing else is sent anywhere. Blocked requests never leave the device.
+
+## What stays on the device
+
+The activity list and statistics (which addresses were requested, how often, and by which app),
+your own rules and your settings. You can delete the statistics at any time under *Settings*.
+
+## Backups
+
+Android's cloud backup includes your own rules and settings only if it is end-to-end encrypted. A
+direct transfer to a new device includes them as well. The statistics are never included. A backup file you create yourself contains
+your rules and settings in plain text; keep it private.
+
+## Logs
+
+The log you can share from the settings contains no addresses, app names or network names.

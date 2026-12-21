@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a feature, a blocklist or a DNS provider. English or German.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: For a blocklist or DNS provider, please link its source and license.
+    validations:
+      required: true
