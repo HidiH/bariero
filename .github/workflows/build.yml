@@ -4,8 +4,15 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md", "fastlane/**", ".github/ISSUE_TEMPLATE/**"]
   pull_request:
+    paths-ignore: ["**.md", "fastlane/**", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
+
+# Ein neuer Stand bricht den laufenden Bau desselben Zweigs ab
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

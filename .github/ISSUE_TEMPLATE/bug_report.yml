@@ -27,5 +27,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: Settings → Share log. It contains no addresses, app names or network names.
+      description: Settings → Share log. It contains no addresses you looked up, app names or network names.
       render: text

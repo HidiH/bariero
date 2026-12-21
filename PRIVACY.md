@@ -26,4 +26,5 @@ your rules and settings in plain text; keep it private.
 
 ## Logs
 
-The log you can share from the settings contains no addresses, app names or network names.
+The log you can share from the settings contains no addresses you looked up, no app names and no
+network names. Error messages in it may name your DNS server or a blocklist.
