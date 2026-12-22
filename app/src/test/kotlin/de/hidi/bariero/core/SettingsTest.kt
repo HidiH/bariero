@@ -26,6 +26,14 @@ class SettingsTest {
         assertEquals(listOf("x.com", "neu.com", "w.com"), merged.blocked)
     }
 
+    @Test fun restoredListsCannotNameOtherFiles() {
+        val lists = listOf(CustomList("eigene-1a", "a", "https://a.com"), CustomList("../gesperrt", "b", "https://b.com"), CustomList("adguard", "c", "https://c.com"))
+        val applied = Backup(settings = Settings(customLists = lists)).settingsFor(Settings()).customLists
+        assertEquals("eigene-1a", applied[0].id)
+        assertEquals(listOf("a", "b", "c"), applied.map { it.name })
+        assertTrue(applied.all { Regex("eigene-[0-9a-z]+").matches(it.id) })
+    }
+
     @Test fun readsPlainListsToo() {
         val backup = Backup.decode("# meine\nb.com\n0.0.0.0 c.com\n||d.com^\n@@||a.com^\n")
         assertEquals(listOf("b.com", "c.com", "d.com"), backup.blocked)

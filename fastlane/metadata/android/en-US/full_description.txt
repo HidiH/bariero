@@ -1,4 +1,5 @@
-<p>Bariero blocks ads and trackers in all apps and browsers. It answers the DNS requests of your device on the device itself: addresses on a blocklist lead nowhere, everything else goes to the DNS server of your choice. Only DNS passes through Bariero's local VPN, all other traffic takes its usual way.</p>
+<p>Bariero blocks ads and trackers in apps and browsers. It answers the DNS requests of your device on the device itself: addresses on a blocklist lead nowhere, everything else goes to the DNS server of your choice. Only DNS passes through Bariero's local VPN, all other traffic takes its usual way.</p>
+<p>Some apps that often have trouble with a VPN are not filtered by default, among them the Play Store, Gmail, Google Photos, Signal and Threema. You can change that for each app.</p>
 <p>No account, no ads, no analytics.</p>
 <p><b>Features</b></p>
 <ul>
@@ -7,7 +8,7 @@
 <li>About 40 blocklists straight from their authors, with a measured default selection, plus any list from a web address</li>
 <li>Pause for 5 minutes up to 4 hours</li>
 <li>Exclude single apps, or filter only selected apps</li>
-<li>20 DNS providers, encrypted (DNS over HTTPS) or plain, or your own server</li>
+<li>20 DNS servers from 14 providers, encrypted (DNS over HTTPS) or plain, or your own server</li>
 <li>Names in your home network such as fritz.box are still answered by your router</li>
 <li>Back up rules, lists and settings to a file</li>
 <li>Checks whether your device could stop the filter in the background and leads to the right setting</li>

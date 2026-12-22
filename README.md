@@ -2,9 +2,12 @@
 
 **Blocks ads and trackers on your whole Android device, on the device itself, without root.**
 
-Bariero answers the DNS requests of every app. Addresses on a blocklist lead nowhere, everything
+Bariero answers the DNS requests of your apps. Addresses on a blocklist lead nowhere, everything
 else goes to the DNS server of your choice. Only DNS passes through Bariero's local VPN; all other
 traffic takes its usual way and never touches a foreign server.
+
+Some apps that often have trouble with a VPN are not filtered by default, among them the Play Store,
+Gmail, Google Photos, Signal and Threema. You can change that for each app under *Apps*.
 
 No account, no ads, no analytics. English and German.
 
@@ -24,7 +27,7 @@ No account, no ads, no analytics. English and German.
 - About 40 blocklists straight from their authors, with a measured default selection, plus any list from a web address
 - Pause for 5 minutes up to 4 hours without disconnecting
 - Exclude single apps, or filter only selected apps
-- 20 DNS providers, encrypted (DNS over HTTPS) or plain, or your own server
+- 20 DNS servers from 14 providers, encrypted (DNS over HTTPS) or plain, or your own server
 - Names in your home network such as `fritz.box` are still answered by your router
 - Back up rules, lists and settings to a file and restore them
 - Checks whether Android or the device maker could stop the filter in the background and leads to the right setting
@@ -119,6 +122,6 @@ Bug reports and ideas are welcome in English or German, see [CONTRIBUTING.md](CO
 ## License
 
 [Mozilla Public License 2.0](LICENSE). Bariero is an independent fork of
-[Blokada 5](https://github.com/blokadaorg/five-android), Copyright © 2021 Blocka AB, and is not
+[Blokada 5](https://github.com/blokadaorg/five-android), Copyright © 2021, 2022 Blocka AB, and is not
 affiliated with Blocka AB. “Blokada” is a trademark of Blocka AB. See [NOTICE.md](NOTICE.md) for
 third-party parts.

@@ -1,6 +1,6 @@
 /*
  * Bariero, ein Fork von Blokada 5.
- * Teile davon: Copyright © 2021 Blocka AB. All rights reserved.
+ * Teile davon: Copyright © 2021, 2022 Blocka AB. All rights reserved.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -74,10 +74,15 @@ class StatsRepository(context: Context, private val scope: CoroutineScope) {
 
     private fun snapshot() = store.snapshot(System.currentTimeMillis())
 
+    /** Auch auf der Platte sofort, sonst waere nach einem Prozessende alles wieder da. */
     fun clear() {
-        store.clear(System.currentTimeMillis())
-        version.update { it + 1 }
-        saveSoon()
+        scope.launch(Dispatchers.IO) {
+            disk.withLock {
+                store.clear(System.currentTimeMillis())
+                version.update { it + 1 }
+                write()
+            }
+        }
     }
 
     private fun load() {

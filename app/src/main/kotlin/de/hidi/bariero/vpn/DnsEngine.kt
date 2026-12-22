@@ -1,6 +1,6 @@
 /*
  * Bariero, ein Fork von Blokada 5.
- * Teile davon: Copyright © 2021 Blocka AB. All rights reserved.
+ * Teile davon: Copyright © 2021, 2022 Blocka AB. All rights reserved.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Entscheidet ueber jede DNS-Anfrage aus dem Tunnel und beantwortet sie. */
 class DnsEngine(
@@ -193,16 +194,26 @@ class DnsEngine(
                 return try { HttpsUpstream(value, emptyList()) } catch (_: IllegalArgumentException) { null }
             }
             val addresses = value.split(',', ' ', ';').filter { it.isNotBlank() }
-            if (addresses.isEmpty() || !addresses.all(::isAddress)) return null
-            // Reine Zahlen, hier fragt getByName niemanden
-            val parsed = addresses.map { InetAddress.getByName(it) }
+            val parsed = addresses.map { address(it) ?: return null }
+            if (parsed.isEmpty()) return null
             return PlainUpstream { parsed }
         }
 
-        private fun isAddress(text: String): Boolean {
-            val v4 = text.split('.')
-            if (v4.size == 4 && v4.all { part -> part.length in 1..3 && part.all(Char::isDigit) && part.toInt() <= 255 }) return true
-            return text.count { it == ':' } >= 2 && text.all { it in "0123456789abcdefABCDEF:." }
+        /**
+         * Nur fertige Adressen. getByName fragt bei allem anderen das DNS, auch bei einer halb
+         * eingetippten Adresse wie "2606:4700:", und das endet auf dem Hauptthread im Absturz.
+         */
+        private fun address(text: String): InetAddress? {
+            if (':' !in text) {
+                val parts = text.split('.')
+                val valid = parts.size == 4 && parts.all { part ->
+                    part.length in 1..3 && part.all { it in '0'..'9' } && part.toInt() <= 255 && (part.length == 1 || part[0] != '0')
+                }
+                return if (valid) InetAddress.getByAddress(ByteArray(4) { parts[it].toInt().toByte() }) else null
+            }
+            if (!text.all { it in "0123456789abcdefABCDEF:." }) return null
+            val host = "http://[$text]/".toHttpUrlOrNull()?.host ?: return null
+            return InetAddress.getByName(host)
         }
     }
 }

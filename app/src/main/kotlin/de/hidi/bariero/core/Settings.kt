@@ -1,6 +1,6 @@
 /*
  * Bariero, ein Fork von Blokada 5.
- * Teile davon: Copyright © 2021 Blocka AB. All rights reserved.
+ * Teile davon: Copyright © 2021, 2022 Blocka AB. All rights reserved.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -112,10 +112,16 @@ data class Backup(
             reliabilityAsked = current.reliabilityAsked,
             reliabilityHidden = current.reliabilityHidden,
             autostartConfirmed = current.autostartConfirmed,
+            customLists = settings.customLists.map { it.copy(id = safeId(it)) }.distinctBy { it.id },
         ) ?: current
+
+    /** Aus der Kennung wird ein Dateiname. In einer fremden Sicherung koennte "../gesperrt" stehen. */
+    private fun safeId(list: CustomList) =
+        if (SAFE_ID.matches(list.id)) list.id else "eigene-" + Integer.toHexString(list.url.hashCode())
 
     companion object {
         const val FORMAT = 1
+        private val SAFE_ID = Regex("eigene-[0-9a-z]+")
         private val Pretty = Json(Lenient) { prettyPrint = true }
 
         /** @throws IllegalArgumentException wenn es keine lesbare Sicherung ist */

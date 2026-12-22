@@ -46,6 +46,7 @@
     <string name="action_restore">Restore</string>
     <string name="action_remove">Remove</string>
     <string name="action_sort">Sort</string>
+    <string name="action_close">Close</string>
     <string name="action_homepage">Website</string>
     <string name="action_refresh_lists">Update lists</string>
     <string name="action_open_settings">Open settings</string>

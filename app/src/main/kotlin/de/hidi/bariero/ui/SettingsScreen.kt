@@ -1,6 +1,6 @@
 /*
  * Bariero, ein Fork von Blokada 5.
- * Teile davon: Copyright © 2021 Blocka AB. All rights reserved.
+ * Teile davon: Copyright © 2021, 2022 Blocka AB. All rights reserved.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -21,6 +21,7 @@ import android.provider.DocumentsContract
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RawRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -434,6 +437,7 @@ private fun CustomDnsDialog(current: String, onClose: () -> Unit, onSave: (Strin
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    var shown by rememberSaveable { mutableStateOf<Int?>(null) }
     ScreenList(title = stringResource(R.string.about_title), onBack = onBack) {
         item {
             Panel {
@@ -457,22 +461,45 @@ fun AboutScreen(onBack: () -> Unit) {
         item { SectionTitle(stringResource(R.string.about_licenses)) }
         item {
             Panel {
-                for ((name, license, url) in LICENSES) SettingRow(title = name, text = license, onClick = { context.openLink(url) })
+                LICENSES.forEachIndexed { i, it -> SettingRow(title = it.name, text = it.license, onClick = { shown = i }) }
             }
         }
     }
+
+    shown?.let { LicenseDialog(LICENSES[it]) { shown = null } }
+}
+
+@Composable
+private fun LicenseDialog(component: Component, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val text = remember(component) {
+        // Die Dateien sind fest auf 80 Zeichen umbrochen, auf dem Telefon gaebe das Treppen
+        context.resources.openRawResource(component.text).use { it.reader().readText() }.replace(LINE_BREAK, " ")
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(component.name) },
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) },
+        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.action_close)) } },
+        dismissButton = { TextButton({ context.openLink(component.url) }) { Text(stringResource(R.string.action_homepage)) } },
+    )
 }
 
 private const val SOURCE_URL = "https://github.com/HidiH/bariero"
+private val LINE_BREAK = Regex("(?<!\n)\r?\n[ \t]*(?=[^\\s=-])")
+
+/** @param text der volle Wortlaut der Lizenz, den die meisten Lizenzen beim Weitergeben verlangen */
+private class Component(val name: String, val license: String, @param:RawRes val text: Int, val url: String)
 
 private val LICENSES = listOf(
-    Triple("Blokada 5 (Blocka AB)", "MPL 2.0", "https://github.com/blokadaorg/five-android"),
-    Triple("AndroidX, Jetpack Compose", "Apache 2.0", "https://developer.android.com/jetpack"),
-    Triple("Kotlin, kotlinx", "Apache 2.0", "https://kotlinlang.org"),
-    Triple("OkHttp, Okio", "Apache 2.0", "https://square.github.io/okhttp/"),
-    Triple("AutoStarter, i2pd-android", "MIT, BSD", "https://github.com/judemanutd/AutoStarter"),
-    Triple("Public Suffix List", "MPL 2.0", "https://publicsuffix.org"),
-    Triple("Material Icons", "Apache 2.0", "https://fonts.google.com/icons"),
+    Component("Blokada 5 (Blocka AB)", "MPL 2.0", R.raw.license_mpl, "https://github.com/blokadaorg/five-android"),
+    Component("AndroidX, Jetpack Compose", "Apache 2.0", R.raw.license_apache, "https://developer.android.com/jetpack"),
+    Component("Kotlin, kotlinx", "Apache 2.0", R.raw.license_apache, "https://kotlinlang.org"),
+    Component("OkHttp, Okio", "Apache 2.0", R.raw.license_apache, "https://square.github.io/okhttp/"),
+    Component("Public Suffix List", "MPL 2.0", R.raw.license_mpl, "https://publicsuffix.org"),
+    Component("Material Icons", "Apache 2.0", R.raw.license_apache, "https://fonts.google.com/icons"),
+    Component("AutoStarter", "MIT", R.raw.license_autostarter, "https://github.com/judemanutd/AutoStarter"),
+    Component("i2pd-android", "BSD 3-Clause", R.raw.license_i2pd, "https://github.com/PurpleI2P/i2pd-android"),
 )
 
 private fun packageUri(context: Context) = Uri.fromParts("package", context.packageName, null)

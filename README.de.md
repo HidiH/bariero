@@ -2,9 +2,12 @@
 
 **Sperrt Werbung und Tracker für das ganze Android-Gerät, direkt auf dem Gerät und ohne Root.**
 
-Bariero beantwortet die DNS-Anfragen aller Apps. Adressen auf einer Sperrliste führen ins Leere,
+Bariero beantwortet die DNS-Anfragen deiner Apps. Adressen auf einer Sperrliste führen ins Leere,
 alles andere geht an den DNS-Server deiner Wahl. Durch das lokale VPN von Bariero läuft nur DNS; der
 übrige Verkehr nimmt seinen gewohnten Weg und geht über keinen fremden Server.
+
+Einige Apps, die sich mit einem VPN oft schlecht vertragen, sind ab Werk ausgenommen, darunter Play
+Store, Gmail, Google Fotos, Signal und Threema. Das lässt sich unter *Apps* für jede App ändern.
 
 Kein Konto, keine Werbung, keine Auswertung.
 
@@ -22,7 +25,7 @@ Kein Konto, keine Werbung, keine Auswertung.
 - Rund 40 Sperrlisten direkt von ihren Autoren mit einer gemessenen Grundauswahl, dazu beliebige Listen aus dem Netz
 - Pause von 5 Minuten bis 4 Stunden, ohne die Verbindung zu trennen
 - Einzelne Apps ausnehmen oder nur ausgewählte Apps filtern
-- 20 DNS-Anbieter, verschlüsselt (DNS over HTTPS) oder unverschlüsselt, oder ein eigener Server
+- 20 DNS-Server von 14 Anbietern, verschlüsselt (DNS over HTTPS) oder unverschlüsselt, oder ein eigener Server
 - Namen im Heimnetz wie `fritz.box` beantwortet weiter der Router
 - Regeln, Listen und Einstellungen in eine Datei sichern und wiederherstellen
 - Prüft, ob Android oder der Gerätehersteller den Filter im Hintergrund beenden könnte, und führt zur passenden Einstellung
