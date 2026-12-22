@@ -41,3 +41,12 @@ jobs:
           name: reports
           path: app/build/reports/
           retention-days: 14
+
+      # Zum Vergleich: muss bis auf die Signatur bytegleich mit der veroeffentlichten APK sein
+      - name: Keep the unsigned APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: apk-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14
