@@ -49,3 +49,11 @@ etwa mit `apksigner verify --print-certs bariero-*.apk` oder der App AppVerifier
 Google Play erlaubt keine Apps, die Werbung in anderen Apps sperren. Deshalb gibt es Bariero dort nicht.
 
 Technische Einzelheiten, Bauen und Mitmachen stehen in der [englischen Beschreibung](README.md).
+
+## Mit KI geschrieben
+
+Code, Tests und Texte von Bariero stammen größtenteils von einer KI, Claude Code von Anthropic. Ein
+Mensch hat entschieden, was gebaut wird und wie sich die App verhalten soll, und benutzt sie auf den
+eigenen Geräten. Automatische Tests decken den Filterkern ab. Eine unabhängige Prüfung des Codes oder
+der Sicherheit gab es nicht. Wer einen Fehler findet, kann ihn gern
+[melden](https://github.com/HidiH/bariero/issues).

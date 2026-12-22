@@ -115,6 +115,13 @@ git config bariero.privat /path/to/folder
 Allow it under *Settings*, then send a broadcast to the package `de.hidi.bariero`:
 `de.hidi.bariero.ON`, `.OFF`, `.RESUME` or `.PAUSE` (extra `minutes`, an integer, default 5).
 
+## Written with AI
+
+Most of Bariero's code, tests and texts were written by an AI, Claude Code by Anthropic. A human
+decided what to build and how the app should behave, and uses it on their own devices. Automated tests
+cover the filter core. There has been no independent code review or security audit. If you find a
+mistake, please [report it](https://github.com/HidiH/bariero/issues).
+
 ## Contributing
 
 Bug reports and ideas are welcome in English or German, see [CONTRIBUTING.md](CONTRIBUTING.md).
