@@ -75,6 +75,9 @@ object Reliability {
             Safeguard.AUTOSTART -> vendor?.autostart.orEmpty() + details
             Safeguard.ALWAYS_ON -> listOf(Intent(Settings.ACTION_VPN_SETTINGS))
             Safeguard.BATTERY -> listOf(
+                // Xiaomi beantwortet die Nachfrage sonst mit einer eigenen Seite. Dort steht dann schon
+                // "Keine Beschraenkungen", waehrend Android die Ausnahme weiter fehlt.
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app).setPackage("com.android.settings"),
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app),
                 Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
             )

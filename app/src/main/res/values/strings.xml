@@ -101,7 +101,7 @@
     <string name="safe_autostart">Autostart</string>
     <string name="safe_autostart_why">Lets Bariero start on its own after a restart or an update. Turn on “Bariero” in the list.</string>
     <string name="safe_always_on">Always-on VPN</string>
-    <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow next to “Bariero” and turn it on.</string>
+    <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow to the right of “Bariero”, not the name, and turn it on.</string>
     <string name="safe_battery">Exempt from battery saving</string>
     <string name="safe_battery_why">Bariero is built to save power: only tiny DNS requests pass through it, and it rests while the screen is off. You can safely exempt it. Android warns about battery life here for every app. Without the exemption it slows the filter down when the device is idle.</string>
     <string name="safe_unused">Do not pause when unused</string>

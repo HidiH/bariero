@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.4 (first public release)
+## 1.4.5 (first public release)
 
 Bariero is a rewrite of Blokada 5 with a new interface, tunnel and filter core.
 
