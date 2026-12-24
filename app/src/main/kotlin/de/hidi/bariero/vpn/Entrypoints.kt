@@ -30,12 +30,7 @@ import kotlinx.coroutines.launch
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        val paused = context.graph.settings.current.pausedUntil
-        if (context.graph.settings.current.enabled && context.graph.tunnel.start()) {
-            Journal.info("Nach Neustart oder Update wieder eingeschaltet")
-            // start() beendet eine Pause, sie soll den Neustart aber ueberstehen
-            context.graph.settings.update { it.copy(pausedUntil = paused) }
-        }
+        context.graph.tunnel.recover()
     }
 }
 
@@ -96,6 +91,7 @@ class RefreshJob : JobService() {
     private var work: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        graph.tunnel.recover()
         work = graph.scope.launch {
             try {
                 graph.lists.refreshIfStale()
@@ -127,5 +123,36 @@ class RefreshJob : JobService() {
             @Suppress("DEPRECATION")
             if (existing == null || existing.networkType != job.networkType || !existing.isRequireBatteryNotLow) scheduler.schedule(job)
         }
+    }
+}
+
+/**
+ * Sieht stuendlich nach, ob der Filter noch laeuft. Angemeldet ist das nur, solange er an sein soll.
+ * Der Auftrag liegt bei Android und kommt deshalb auch dann, wenn die App beendet wurde.
+ */
+class GuardJob : JobService() {
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        if (graph.settings.current.enabled) graph.tunnel.recover() else cancel(this)
+        return false
+    }
+
+    override fun onStopJob(params: JobParameters) = false
+
+    companion object {
+        private const val ID = 11
+
+        fun schedule(context: Context) {
+            val scheduler = context.getSystemService(JobScheduler::class.java)
+            if (scheduler.getPendingJob(ID) != null) return
+            scheduler.schedule(
+                JobInfo.Builder(ID, ComponentName(context, GuardJob::class.java))
+                    .setPeriodic(TimeUnit.HOURS.toMillis(1))
+                    .setPersisted(true)
+                    .build(),
+            )
+        }
+
+        fun cancel(context: Context) = context.getSystemService(JobScheduler::class.java).cancel(ID)
     }
 }

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<full-backup-content>
-    <include domain="file" path="erlaubt.txt" requireFlags="clientSideEncryption" />
-    <include domain="file" path="gesperrt.txt" requireFlags="clientSideEncryption" />
-    <include domain="file" path="einstellungen.json" requireFlags="clientSideEncryption" />
-    <include domain="file" path="erlaubt.txt" requireFlags="deviceToDeviceTransfer" />
-    <include domain="file" path="gesperrt.txt" requireFlags="deviceToDeviceTransfer" />
-    <include domain="file" path="einstellungen.json" requireFlags="deviceToDeviceTransfer" />
-</full-backup-content>

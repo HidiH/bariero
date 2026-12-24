@@ -20,9 +20,10 @@ your own rules and your settings. You can delete the statistics at any time unde
 
 ## Backups
 
-Android's cloud backup includes your own rules and settings only if it is end-to-end encrypted. A
-direct transfer to a new device includes them as well. The statistics are never included. A backup file you create yourself contains
-your rules and settings in plain text; keep it private.
+Bariero takes no part in Android's cloud backup, so nothing from the app ends up in your Google
+account. (Android also stops an app to back it up, which would turn the filter off.) On Android 12 and
+later, a direct transfer to a new device can include your own rules and settings, never the statistics.
+A backup file you create yourself contains your rules and settings in plain text; keep it private.
 
 ## Logs
 

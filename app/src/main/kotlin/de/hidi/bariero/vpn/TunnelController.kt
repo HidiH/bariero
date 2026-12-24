@@ -11,7 +11,11 @@ package de.hidi.bariero.vpn
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
+import android.os.Build
+import android.os.Process
 import androidx.core.content.ContextCompat
 import de.hidi.bariero.data.Journal
 import de.hidi.bariero.data.SettingsStore
@@ -47,7 +51,35 @@ class TunnelController(private val context: Context, private val settings: Setti
     fun start(): Boolean {
         if (permissionRequest() != null) return false
         settings.update { it.copy(enabled = true, pausedUntil = 0) }
-        return try {
+        return startService()
+    }
+
+    /**
+     * Schaltet wieder ein, was laufen sollte, es aber nicht tut. Android beendet die App etwa fuer
+     * eine Datensicherung oder bei knappem Speicher und startet den Dienst danach nicht immer neu.
+     * Eine Pause gilt weiter, und ein anderes VPN wird nicht verdraengt.
+     */
+    fun recover() {
+        if (!settings.current.enabled || state.value != TunnelState.OFF) return
+        // Erst nachsehen, dann fragen: schon prepare() wuerde das andere VPN beenden
+        if (otherVpnActive() || permissionRequest() != null) return
+        Journal.info("Filter war aus, obwohl er laufen sollte, wird wieder eingeschaltet")
+        if (!startService()) Notifications.show(context, Notifications.stopped(context))
+    }
+
+    private fun otherVpnActive(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        @Suppress("DEPRECATION") // Der Ersatz meldet sich erst spaeter, hier zaehlt der Augenblick
+        return manager.allNetworks.any { network ->
+            val capabilities = manager.getNetworkCapabilities(network) ?: return@any false
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                // Unser eigenes ist nach einem Abbruch manchmal noch einen Moment zu sehen
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || capabilities.ownerUid != Process.myUid())
+        }
+    }
+
+    private fun startService(): Boolean =
+        try {
             ContextCompat.startForegroundService(context, Intent(context, BarieroVpnService::class.java))
             true
         } catch (ex: IllegalStateException) {
@@ -55,7 +87,6 @@ class TunnelController(private val context: Context, private val settings: Setti
             Journal.warn("Dienst darf nicht aus dem Hintergrund starten", ex)
             false
         }
-    }
 
     fun stop() = settings.update { it.copy(enabled = false, pausedUntil = 0) }
 

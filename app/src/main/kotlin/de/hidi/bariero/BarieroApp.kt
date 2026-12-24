@@ -65,6 +65,11 @@ class AppGraph(context: Context) {
 
     init {
         scope.launch {
+            // Startet Android den Dienst selbst, ist er bis dahin da
+            delay(SERVICE_STARTS)
+            tunnel.recover()
+        }
+        scope.launch {
             network.info.map { it.connected }.distinctUntilChanged().filter { it }.collect {
                 delay(NETWORK_SETTLES)
                 lists.refreshIfStale()
@@ -91,6 +96,7 @@ class AppGraph(context: Context) {
 
     private companion object {
         const val NETWORK_SETTLES = 3000L
+        const val SERVICE_STARTS = 3000L
     }
 }
 

@@ -65,10 +65,11 @@ class BarieroVpnService : VpnService() {
         }
         if (!observing) {
             observing = true
+            GuardJob.schedule(this)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) graph.tunnel.alwaysOn = { isAlwaysOn }
             observe()
         }
-        scope.launch { if (loop == null) establish() }
+        scope.launch { synchronized(lock) { if (loop == null) establish() } }
         return START_STICKY
     }
 
@@ -226,6 +227,7 @@ class BarieroVpnService : VpnService() {
             loop = null
         }
         graph.tunnel.report(TunnelState.OFF)
+        GuardJob.cancel(this)
         graph.stats.save()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

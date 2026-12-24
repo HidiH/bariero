@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.hidi.bariero.graph
-import de.hidi.bariero.vpn.TunnelState
 
 class MainActivity : ComponentActivity() {
 
@@ -40,11 +39,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val tunnel = graph.tunnel
-        // Sollte laufen, tut es aber nicht: etwa nachdem das System die App beendet hat
-        if (graph.settings.current.enabled && tunnel.state.value == TunnelState.OFF) {
-            val paused = graph.settings.current.pausedUntil
-            if (tunnel.start()) graph.settings.update { it.copy(pausedUntil = paused) }
-        }
+        graph.tunnel.recover()
     }
 }

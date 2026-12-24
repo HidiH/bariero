@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nur eigene Listen und Einstellungen, nie die Statistik. In die Cloud nur Ende-zu-Ende
-     verschluesselt, also mit Bildschirmsperre. -->
+<!-- Nichts in die Cloud, siehe allowBackup im Manifest. Auf ein neues Geraet nur eigene Listen und
+     Einstellungen, nie die Statistik. -->
 <data-extraction-rules>
-    <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <include domain="file" path="erlaubt.txt" />
-        <include domain="file" path="gesperrt.txt" />
-        <include domain="file" path="einstellungen.json" />
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="erlaubt.txt" />

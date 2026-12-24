@@ -41,16 +41,7 @@ object Notifications {
         recent: List<String>,
         blockedToday: Int,
     ): Notification {
-        val manager = NotificationManagerCompat.from(context)
-        if (manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.channel_status), NotificationManager.IMPORTANCE_LOW).apply {
-                    description = context.getString(R.string.channel_status_description)
-                    setShowBadge(false)
-                },
-            )
-        }
-
+        createChannel(context)
         val paused = settings.isPaused(System.currentTimeMillis())
         val title = when {
             paused -> context.getString(R.string.notification_paused, DateFormat.getTimeFormat(context).format(Date(settings.pausedUntil)))
@@ -86,6 +77,31 @@ object Notifications {
         else builder.addAction(0, context.getString(R.string.action_pause_5), action(context, ActionReceiver.PAUSE))
         builder.addAction(0, context.getString(R.string.action_turn_off), action(context, ActionReceiver.OFF))
         return builder.build()
+    }
+
+    /** Der Filter sollte laufen, darf aus dem Hintergrund aber nicht starten. */
+    fun stopped(context: Context): Notification {
+        createChannel(context)
+        return NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_bariero)
+            .setColor(ContextCompat.getColor(context, R.color.brand))
+            .setContentTitle(context.getString(R.string.notification_stopped))
+            .setContentText(context.getString(R.string.notification_stopped_text))
+            .setContentIntent(activity(context))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
+    private fun createChannel(context: Context) {
+        val manager = NotificationManagerCompat.from(context)
+        if (manager.getNotificationChannel(CHANNEL) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.channel_status), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_status_description)
+                setShowBadge(false)
+            },
+        )
     }
 
     fun show(context: Context, notification: Notification) {

@@ -23,8 +23,8 @@ android {
         applicationId = "de.hidi.bariero"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10405
-        versionName = "1.4.5"
+        versionCode = 10406
+        versionName = "1.4.6"
     }
 
     // Sonst legt AGP die Liste der Bibliotheken mit Googles Schluessel verschluesselt in die Signatur.

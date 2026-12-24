@@ -20,6 +20,8 @@
     <string name="hero_no_apps">Wähle aus, welche Apps durch den Filter gehen.</string>
     <string name="hero_failed">Android hat die Verbindung abgelehnt. Vielleicht ist ein anderes VPN dauerhaft eingeschaltet.</string>
     <string name="notification_paused">Pause bis %1$s</string>
+    <string name="notification_stopped">Der Filter ist aus</string>
+    <string name="notification_stopped_text">Android hat Bariero beendet. Tippe hier, um ihn wieder einzuschalten.</string>
     <string name="notification_recent">Zuletzt gesperrt: %1$s</string>
     <string name="channel_status">Status</string>
     <string name="channel_status_description">Zeigt, dass Bariero läuft</string>
