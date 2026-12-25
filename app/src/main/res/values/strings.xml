@@ -77,6 +77,8 @@
     <string name="message_backup_restored">Backup restored</string>
     <string name="message_backup_unreadable">This file is not a backup and not an address list</string>
 
+    <string name="notice_lockdown_title">Android is blocking the internet</string>
+    <string name="notice_lockdown_text">“Block connections without VPN” is on. Only DNS requests pass through Bariero, so nothing else gets through. Turn it off in the VPN settings of Bariero. “Always-on VPN” can stay on.</string>
     <string name="notice_private_dns_title">Private DNS bypasses the filter</string>
     <string name="notice_private_dns_text">Android sends requests straight to %1$s. Set “Private DNS” to automatic or off in the network settings.</string>
     <string name="notice_dns_title">DNS server is not answering</string>
@@ -103,7 +105,7 @@
     <string name="safe_autostart">Autostart</string>
     <string name="safe_autostart_why">Lets Bariero start on its own after a restart or an update. Turn on “Bariero” in the list.</string>
     <string name="safe_always_on">Always-on VPN</string>
-    <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow to the right of “Bariero”, not the name, and turn it on.</string>
+    <string name="safe_always_on_why">Android itself then makes sure that the filter is running. Tap the gear or arrow to the right of “Bariero”, not the name, and turn it on. Leave “Block connections without VPN” off, or no app can reach the internet.</string>
     <string name="safe_battery">Exempt from battery saving</string>
     <string name="safe_battery_why">Bariero is built to save power: only tiny DNS requests pass through it, and it rests while the screen is off. You can safely exempt it. Android warns about battery life here for every app. Without the exemption it slows the filter down when the device is idle.</string>
     <string name="safe_unused">Do not pause when unused</string>

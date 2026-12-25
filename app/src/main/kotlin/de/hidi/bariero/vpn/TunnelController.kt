@@ -60,7 +60,7 @@ class TunnelController(private val context: Context, private val settings: Setti
      * Eine Pause gilt weiter, und ein anderes VPN wird nicht verdraengt.
      */
     fun recover() {
-        if (!settings.current.enabled || state.value != TunnelState.OFF) return
+        if (!settings.current.enabled || state.value != TunnelState.OFF && state.value != TunnelState.FAILED) return
         // Erst nachsehen, dann fragen: schon prepare() wuerde das andere VPN beenden
         if (otherVpnActive() || permissionRequest() != null) return
         Journal.info("Filter war aus, obwohl er laufen sollte, wird wieder eingeschaltet")
@@ -111,6 +111,14 @@ class TunnelController(private val context: Context, private val settings: Setti
     /** Ob Android den Dienst von selbst wieder startet. Null, solange er nicht laeuft. */
     @Volatile
     var alwaysOn: () -> Boolean? = { null }
+        internal set
+
+    /**
+     * Ob Android "Verbindungen ohne VPN blockieren" durchsetzt. Durch unser VPN laeuft nur DNS, alles
+     * andere kommt dann nicht mehr durch.
+     */
+    @Volatile
+    var lockdown: () -> Boolean = { false }
         internal set
 
     internal fun report(state: TunnelState) {

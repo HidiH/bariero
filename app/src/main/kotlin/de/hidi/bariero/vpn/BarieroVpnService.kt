@@ -15,6 +15,7 @@ import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.system.OsConstants
+import androidx.annotation.MainThread
 import de.hidi.bariero.core.AppMode
 import de.hidi.bariero.core.Settings
 import de.hidi.bariero.data.AppFilter
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Ein Tunnel nur fuer DNS: hinein fuehren allein die Adressen unserer gedachten DNS-Server, der
@@ -48,8 +50,10 @@ class BarieroVpnService : VpnService() {
     private var loop: TunnelLoop? = null
     private var observing = false
     private var evenRound = false
+    private var lastStart = 0
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         val notification = Notifications.status(this, graph.settings.current, graph.tunnel.state.value, emptyList(), 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(Notifications.STATUS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
@@ -63,10 +67,15 @@ class BarieroVpnService : VpnService() {
             shutDown()
             return START_NOT_STICKY
         }
+        // Jedes Mal: nach schnellem Aus und Ein laeuft derselbe Dienst weiter, die Waechter sind aber fort
+        GuardJob.schedule(this)
+        GuardService.start(this)
         if (!observing) {
             observing = true
-            GuardJob.schedule(this)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) graph.tunnel.alwaysOn = { isAlwaysOn }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                graph.tunnel.alwaysOn = { isAlwaysOn }
+                graph.tunnel.lockdown = { isLockdownEnabled }
+            }
             observe()
         }
         scope.launch { synchronized(lock) { if (loop == null) establish() } }
@@ -79,7 +88,9 @@ class BarieroVpnService : VpnService() {
         val settings = graph.settings.settings
 
         scope.launch {
-            settings.map { it.enabled }.distinctUntilChanged().collect { if (!it) shutDown() }
+            settings.map { it.enabled }.distinctUntilChanged().collect {
+                if (!it) withContext(Dispatchers.Main) { shutDown() }
+            }
         }
         scope.launch {
             val apps = settings.map { Triple(it.appMode, it.appRules, it.selectedApps) }.distinctUntilChanged().drop(1).map { }
@@ -217,24 +228,31 @@ class BarieroVpnService : VpnService() {
 
     private fun giveUp() {
         Journal.info("VPN-Erlaubnis entzogen")
+        // Beendet wird der Dienst dort, wo die Einstellung beobachtet wird
         graph.settings.update { it.copy(enabled = false, pausedUntil = 0) }
-        shutDown()
     }
 
+    /** Auf dem Hauptthread, damit sich ein neuer Start nicht dazwischenschiebt. */
+    @MainThread
     private fun shutDown() {
+        // Inzwischen wieder eingeschaltet
+        if (graph.settings.current.enabled) return
         synchronized(lock) {
             loop?.close()
             loop = null
         }
         graph.tunnel.report(TunnelState.OFF)
         GuardJob.cancel(this)
+        GuardService.stop(this)
         graph.stats.save()
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Mit Nummer: ist schon ein neuer Start unterwegs, bleibt der Dienst
+        stopSelf(lastStart)
     }
 
     override fun onDestroy() {
         graph.tunnel.alwaysOn = { null }
+        graph.tunnel.lockdown = { false }
         scope.cancel()
         synchronized(lock) {
             loop?.close()

@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -282,7 +281,6 @@ fun RulesScreen(graph: AppGraph, onBack: () -> Unit) {
     val lists by graph.userLists.lists.collectAsStateWithLifecycle()
     var showAllowed by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     val change = rememberChange(graph)
     val messages = LocalMessages.current
     val removed = stringResource(R.string.message_rule_removed)
@@ -343,7 +341,7 @@ fun RulesScreen(graph: AppGraph, onBack: () -> Unit) {
                     title = stringResource(if (showAllowed) R.string.rules_add_allowed else R.string.rules_add_blocked, candidate),
                     icon = R.drawable.ic_add,
                     onClick = {
-                        scope.launch {
+                        graph.scope.launch {
                             graph.changeRules { if (showAllowed) it.allow(candidate) else it.block(candidate) }
                             messages.show((if (showAllowed) allowedText else blockedText).format(candidate))
                         }

@@ -14,6 +14,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -264,6 +265,14 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
     val lists by graph.lists.status.collectAsStateWithLifecycle()
     val states by graph.lists.states.collectAsStateWithLifecycle()
 
+    if (rememberLockdown(graph)) {
+        NoticeCard(
+            stringResource(R.string.notice_lockdown_title),
+            stringResource(R.string.notice_lockdown_text),
+            stringResource(R.string.action_open_settings),
+            { context.openOrIgnore(Intent(Settings.ACTION_VPN_SETTINGS)) },
+        )
+    }
     network.privateDns?.let { provider ->
         NoticeCard(
             stringResource(R.string.notice_private_dns_title),

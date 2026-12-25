@@ -76,13 +76,13 @@ fun currentRules(graph: AppGraph): RuleSet {
 /** Sperrt oder gibt frei, je nachdem, was gerade gilt. */
 @Composable
 fun rememberToggle(graph: AppGraph): (String) -> Unit {
-    val scope = rememberCoroutineScope()
     val messages = LocalMessages.current
     val blockedText = stringResource(R.string.message_blocked)
     val allowedText = stringResource(R.string.message_allowed)
     return remember(graph, messages, blockedText, allowedText) {
         fun toggle(host: String, announce: Boolean) {
-            scope.launch {
+            // Im Bereich der App: diese Seite kann schon zu sein, wenn jemand "Rueckgaengig" antippt
+            graph.scope.launch {
                 graph.changeRules { it.toggle(host, graph.lists.rules) }
                 val blocked = graph.lists.rulesWith(graph.userLists.lists.value.rules()).verdict(host).blocked
                 if (announce) messages.show((if (blocked) blockedText else allowedText).format(host)) { toggle(host, false) }
@@ -263,14 +263,14 @@ fun ToggleButton(host: String, blocked: Boolean, onClick: () -> Unit, modifier: 
 /** Nimmt einen Eintrag der eigenen Regeln zurueck, mit Ausweg. */
 @Composable
 fun rememberChange(graph: AppGraph): (String, (UserLists) -> UserLists) -> Unit {
-    val scope = rememberCoroutineScope()
     val messages = LocalMessages.current
     return remember(graph, messages) {
         { text, change ->
-            scope.launch {
+            // Wie oben: das Fenster mit dem Knopf ist beim "Rueckgaengig" laengst zu
+            graph.scope.launch {
                 val before = graph.userLists.lists.value
                 graph.changeRules(change)
-                messages.show(text) { scope.launch { graph.changeRules { before } } }
+                messages.show(text) { graph.scope.launch { graph.changeRules { before } } }
             }
         }
     }

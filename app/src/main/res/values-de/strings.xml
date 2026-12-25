@@ -76,6 +76,8 @@
     <string name="message_backup_restored">Sicherung wiederhergestellt</string>
     <string name="message_backup_unreadable">Das ist weder eine Sicherung noch eine Adressliste</string>
 
+    <string name="notice_lockdown_title">Android sperrt das Internet</string>
+    <string name="notice_lockdown_text">„Verbindungen ohne VPN blockieren“ ist an. Durch Bariero laufen nur DNS-Anfragen, alles andere kommt so nicht durch. Schalte es in den VPN-Einstellungen von Bariero aus. „Durchgehend aktives VPN“ kann an bleiben.</string>
     <string name="notice_private_dns_title">Privates DNS umgeht den Filter</string>
     <string name="notice_private_dns_text">Android schickt die Anfragen direkt an %1$s. Stelle „Privates DNS“ in den Netzwerkeinstellungen auf „Automatisch“ oder „Aus“.</string>
     <string name="notice_dns_title">DNS-Server antwortet nicht</string>
@@ -102,7 +104,7 @@
     <string name="safe_autostart">Autostart</string>
     <string name="safe_autostart_why">Damit startet Bariero nach einem Neustart oder Update von selbst. Schalte in der Liste „Bariero“ ein.</string>
     <string name="safe_always_on">Durchgehend aktives VPN</string>
-    <string name="safe_always_on_why">Android sorgt dann selbst dafür, dass der Filter läuft. Tippe rechts neben „Bariero“ auf das Zahnrad oder den Pfeil, nicht auf den Namen, und schalte es ein.</string>
+    <string name="safe_always_on_why">Android sorgt dann selbst dafür, dass der Filter läuft. Tippe rechts neben „Bariero“ auf das Zahnrad oder den Pfeil, nicht auf den Namen, und schalte es ein. „Verbindungen ohne VPN blockieren“ muss aus bleiben, sonst kommt keine App mehr ins Internet.</string>
     <string name="safe_battery">Vom Akkusparen ausnehmen</string>
     <string name="safe_battery_why">Bariero ist auf Stromsparen ausgelegt: Nur winzige DNS-Anfragen laufen hindurch, und bei dunklem Bildschirm ruht der Rest. Du kannst es unbesorgt ausnehmen. Vor höherem Akkuverbrauch warnt Android hier bei jeder App. Ohne Ausnahme bremst es den Filter, wenn das Gerät ruht.</string>
     <string name="safe_unused">Bei Nichtbenutzung nicht pausieren</string>

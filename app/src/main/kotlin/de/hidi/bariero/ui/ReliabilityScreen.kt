@@ -63,6 +63,18 @@ fun rememberSafeguards(graph: AppGraph): Map<Safeguard, SafeState> {
     }
 }
 
+/** Ob Android alles sperrt, was nicht durch das VPN laeuft. Geprueft wie oben. */
+@Composable
+fun rememberLockdown(graph: AppGraph): Boolean {
+    val tunnel by graph.tunnel.state.collectAsStateWithLifecycle()
+    var round by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        round++
+        onPauseOrDispose {}
+    }
+    return remember(round, tunnel) { graph.tunnel.lockdown() }
+}
+
 /** Fragt einmal nach, sobald der Filter laeuft; danach erinnert nur noch der Hinweis. */
 @Composable
 fun ReliabilityDialog(graph: AppGraph, open: () -> Unit) {

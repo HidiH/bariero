@@ -70,6 +70,7 @@ import de.hidi.bariero.data.DnsServers
 import de.hidi.bariero.data.Journal
 import de.hidi.bariero.data.SafeState
 import de.hidi.bariero.data.createBackup
+import de.hidi.bariero.data.readTextUpTo
 import de.hidi.bariero.vpn.DnsEngine
 import de.hidi.bariero.vpn.RefreshJob
 import de.hidi.bariero.vpn.TileToggle
@@ -226,7 +227,7 @@ private fun BackupPanel(graph: AppGraph) {
     var offered by remember { mutableStateOf<Backup?>(null) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
+        if (uri != null) graph.scope.launch {
             val text = createBackup(graph.userLists.lists.value, graph.settings.current, System.currentTimeMillis()).encode()
             val ok = withContext(Dispatchers.IO) {
                 try {
@@ -237,6 +238,10 @@ private fun BackupPanel(graph: AppGraph) {
                 } catch (ex: IOException) {
                     Journal.warn("Sicherung nicht geschrieben", ex)
                     false
+                } catch (ex: RuntimeException) {
+                    // Was der Speicherort meldet, etwa ein Cloud-Dienst, reicht Android einfach durch
+                    Journal.warn("Speicherort lehnt die Sicherung ab", ex)
+                    false
                 }
             }
             messages.show(if (ok) saved else failed)
@@ -246,10 +251,10 @@ private fun BackupPanel(graph: AppGraph) {
         if (uri != null) scope.launch {
             val backup = withContext(Dispatchers.IO) {
                 try {
-                    context.contentResolver.openInputStream(uri)?.use { Backup.decode(it.reader().readText()) }
+                    context.contentResolver.openInputStream(uri)?.use { Backup.decode(it.readTextUpTo(MAX_BACKUP)) }
                 } catch (_: IOException) {
                     null
-                } catch (_: IllegalArgumentException) {
+                } catch (_: RuntimeException) {
                     null
                 }
             }
@@ -272,7 +277,7 @@ private fun BackupPanel(graph: AppGraph) {
     offered?.let { backup ->
         RestoreDialog(backup, onClose = { offered = null }) { lists, options ->
             offered = null
-            scope.launch {
+            graph.scope.launch {
                 if (lists) graph.changeRules(backup::mergeInto)
                 if (options) graph.settings.update(backup::settingsFor)
                 messages.show(restored)
@@ -485,6 +490,8 @@ private fun LicenseDialog(component: Component, onClose: () -> Unit) {
     )
 }
 
+/** Mehr als hunderttausend Regeln; wer versehentlich ein Video antippt, bekommt eine Meldung statt eines Absturzes. */
+private const val MAX_BACKUP = 4 * 1024 * 1024
 private const val SOURCE_URL = "https://github.com/HidiH/bariero"
 private val LINE_BREAK = Regex("(?<!\n)\r?\n[ \t]*(?=[^\\s=-])")
 

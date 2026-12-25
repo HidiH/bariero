@@ -10,6 +10,7 @@
 package de.hidi.bariero.vpn
 
 import android.app.Activity
+import android.app.Service
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
@@ -19,6 +20,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.IBinder
 import de.hidi.bariero.data.Journal
 import de.hidi.bariero.graph
 import de.hidi.bariero.ui.MainActivity
@@ -154,5 +156,40 @@ class GuardJob : JobService() {
         }
 
         fun cancel(context: Context) = context.getSystemService(JobScheduler::class.java).cancel(ID)
+    }
+}
+
+/**
+ * Holt den Filter nach einem Absturz oder Abbruch binnen Sekunden zurueck. Den VPN-Dienst selbst
+ * startet Android dann nicht neu, weil es ihn beim Abbau des Tunnels vergisst. Dieser hier tut
+ * nichts, haengt an nichts und wird deshalb wieder gestartet.
+ */
+class GuardService : Service() {
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!graph.settings.current.enabled) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        // Ohne Auftrag heisst: Android hat ihn nach einem Abbruch neu gestartet
+        if (intent == null) graph.tunnel.recover()
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        fun start(context: Context) {
+            try {
+                context.startService(Intent(context, GuardService::class.java))
+            } catch (ex: IllegalStateException) {
+                // Dann bleibt GuardJob
+                Journal.warn("Waechter darf nicht starten", ex)
+            }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, GuardService::class.java))
+        }
     }
 }
