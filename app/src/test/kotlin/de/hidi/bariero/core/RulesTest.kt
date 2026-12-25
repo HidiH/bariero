@@ -115,4 +115,14 @@ class RulesTest {
             }
         }
     }
+
+    @Test fun tidyingManyRulesStaysQuick() {
+        val names = List(40_000) { "host$it.beispiel${it % 500}.de" }
+        val lists = RuleSet(UserRules.EMPTY, DomainSet.of(names.take(20_000), wildcard = true), DomainSet.EMPTY)
+        val begin = System.nanoTime()
+        val redundant = UserLists(names.map { "frei.$it" }, names).redundant(lists, names.take(5_000).map { "ok.$it" })
+        assertTrue("dauerte zu lange", System.nanoTime() - begin < 5_000_000_000)
+        assertEquals(names.subList(5_000, 20_000), redundant.blocked)
+        assertTrue(redundant.allowed.isEmpty())
+    }
 }

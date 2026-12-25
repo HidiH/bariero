@@ -25,11 +25,16 @@ enum class Verdict(val blocked: Boolean) {
  * genau die Adresse, es sei denn, sie ist als "*.x.de" eingetragen. Passen mehrere, gewinnt die
  * genauere; bei Gleichstand die Freigabe.
  */
-class UserRules(allowed: Collection<String>, blocked: Collection<String>) {
-
-    private val allowedExact = allowed.filterNot { it.startsWith("*.") }.toHashSet()
-    private val allowedWild = allowed.filter { it.startsWith("*.") }.mapTo(HashSet()) { it.substring(2) }
-    private val blockedWild = blocked.mapTo(HashSet()) { it.removePrefix("*.") }
+class UserRules internal constructor(
+    private val allowedExact: Set<String>,
+    private val allowedWild: Set<String>,
+    private val blockedWild: Set<String>,
+) {
+    constructor(allowed: Collection<String>, blocked: Collection<String>) : this(
+        allowed.filterNot { it.startsWith("*.") }.toHashSet(),
+        allowed.filter { it.startsWith("*.") }.mapTo(HashSet()) { it.substring(2) },
+        blocked.mapTo(HashSet()) { it.removePrefix("*.") },
+    )
 
     fun verdict(host: String): Verdict? {
         if (host in allowedExact) return Verdict.USER_ALLOWED
@@ -115,30 +120,44 @@ data class UserLists(val allowed: List<String>, val blocked: List<String>) {
      */
     fun redundant(rules: RuleSet, exceptions: Collection<String>): UserLists {
         // Nacheinander gegen den jeweils verbliebenen Rest pruefen: so kann nie ein Eintrag mit
-        // einem anderen begruendet werden, der selbst schon gestrichen ist.
-        var rest = this
+        // einem anderen begruendet werden, der selbst schon gestrichen ist. Der Rest sind diese
+        // Mengen; jedes Mal neue zu bauen, dauerte bei zehntausend Eintraegen Minuten.
+        val restExact = allowed.filterNot { it.startsWith("*.") }.toHashSet()
+        val restWild = allowed.filter { it.startsWith("*.") }.mapTo(HashSet()) { it.substring(2) }
+        val restBlocked = blocked.mapTo(HashSet()) { it.removePrefix("*.") }
+        val rest = UserRules(restExact, restWild, restBlocked)
+        // "x.de" und "*.x.de" bedeuten beim Sperren dasselbe
+        val spellings = blocked.groupingBy { it.removePrefix("*.") }.eachCountTo(HashMap())
+        val excepted = exceptions.toHashSet()
+        val aboveExcepted = exceptions.flatMapTo(HashSet(), ::withParents)
         val blocks = blocked.filter { entry ->
             val name = entry.removePrefix("*.")
-            val without = rest.copy(blocked = rest.blocked - entry)
-            val covered = when (without.rules().verdict(name)) {
+            val last = spellings[name] == 1
+            if (last) restBlocked -= name
+            val covered = when (rest.verdict(name)) {
                 Verdict.USER_BLOCKED -> true
                 Verdict.USER_ALLOWED -> false
                 else -> rules.blocklist.wildcard && name in rules.blocklist &&
-                    exceptions.none { it == name || it.endsWith(".$name") || name.endsWith(".$it") }
+                    name !in aboveExcepted && withParents(name).none { it in excepted }
             }
-            if (covered) rest = without
+            if (covered) spellings[name] = spellings.getValue(name) - 1 else if (last) restBlocked += name
             covered
         }
+        val remaining = rules.with(rest)
         val allows = allowed.filter { entry ->
             // Bei "*.x" muesste man alle Unteradressen kennen
             if (entry.startsWith("*.")) return@filter false
-            val without = rest.copy(allowed = rest.allowed - entry)
-            val needless = !rules.with(without.rules()).verdict(entry).blocked
-            if (needless) rest = without
+            restExact -= entry
+            val needless = !remaining.verdict(entry).blocked
+            if (!needless) restExact += entry
             needless
         }
         return UserLists(allowed = allows, blocked = blocks)
     }
+
+    /** "a.b.de" zu "a.b.de", "b.de", "de" */
+    private fun withParents(name: String): Sequence<String> =
+        generateSequence(name) { if ('.' in it) it.substringAfter('.') else null }
 
     companion object {
         val EMPTY = UserLists(emptyList(), emptyList())

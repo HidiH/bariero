@@ -22,7 +22,6 @@ import de.hidi.bariero.data.Journal
 import de.hidi.bariero.data.ListRepository
 import de.hidi.bariero.data.SettingsStore
 import de.hidi.bariero.data.StatsRepository
-import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentHashMap
@@ -119,7 +118,8 @@ class DnsEngine(
                 val answer = (if (local) router else upstream).resolve(query, question)
                 reply(packet.udpReply(answer))
                 if (!local) succeeded()
-            } catch (ex: IOException) {
+            } catch (ex: Exception) {
+                // Auch Unerwartetes beantworten, sonst wartet die App vergeblich
                 reply(packet.udpReply(Dns.failure(query, question)))
                 // Fuer den Router gilt das nicht: viele kennen die Namen im Heimnetz schlicht nicht
                 if (!local) failed(ex)
@@ -144,7 +144,7 @@ class DnsEngine(
         if (mutableTrouble.value) mutableTrouble.value = false
     }
 
-    private fun failed(cause: IOException) {
+    private fun failed(cause: Exception) {
         if (failures.incrementAndGet() >= TROUBLE_AFTER && network.info.value.connected && !mutableTrouble.value) {
             Journal.warn("DNS-Server antwortet nicht", cause)
             mutableTrouble.value = true

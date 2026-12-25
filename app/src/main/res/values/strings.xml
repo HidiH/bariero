@@ -88,7 +88,7 @@
     <string name="notice_no_lists_title">No blocklist selected</string>
     <string name="notice_no_lists_text">Only your own rules are in effect.</string>
     <string name="notice_lists_failed_title">Blocklists are missing</string>
-    <string name="notice_lists_failed_text">They could not be loaded. Check your connection.</string>
+    <string name="notice_lists_failed_text">They are not loaded yet, so only your own rules are in effect. Check your connection.</string>
     <string name="notice_lists_action">Go to lists</string>
 
     <string name="action_set_up">Set up</string>

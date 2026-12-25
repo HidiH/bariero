@@ -263,7 +263,6 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
     val trouble by graph.engine.trouble.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val lists by graph.lists.status.collectAsStateWithLifecycle()
-    val states by graph.lists.states.collectAsStateWithLifecycle()
 
     if (rememberLockdown(graph)) {
         NoticeCard(
@@ -303,7 +302,7 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
             stringResource(R.string.notice_no_lists_title), stringResource(R.string.notice_no_lists_text),
             stringResource(R.string.notice_lists_action), { open(Screen.LISTS) },
         )
-        !lists.loaded && !lists.refreshing && states.values.any { it.failed } -> NoticeCard(
+        lists.ready && !lists.loaded && !lists.refreshing -> NoticeCard(
             stringResource(R.string.notice_lists_failed_title), stringResource(R.string.notice_lists_failed_text),
             stringResource(R.string.notice_lists_action), { open(Screen.LISTS) },
         )

@@ -82,4 +82,21 @@ class SharedConnectionTest {
         }
         assertEquals(1, connects.get())
     }
+
+    @Test fun aConnectionClosedWhileIdleIsReplacedOnce() {
+        val shared = SharedConnection()
+        val open = AtomicBoolean(false)
+        val connects = AtomicInteger()
+        val strays = AtomicInteger()
+        fun ask() = shared.use(
+            connect = { connects.incrementAndGet(); Thread.sleep(100); open.set(true) },
+            request = { if (!open.get()) strays.incrementAndGet() },
+            connected = open::get,
+        )
+        ask()
+        open.set(false)
+        assertTrue(together(30) { ask() }.all { it.isSuccess })
+        assertEquals("einmal am Anfang, einmal nach der Ruhe", 2, connects.get())
+        assertEquals(0, strays.get())
+    }
 }

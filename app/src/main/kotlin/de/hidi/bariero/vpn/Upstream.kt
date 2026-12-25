@@ -66,7 +66,9 @@ class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
     private fun udp(server: InetAddress, query: ByteArray, question: Dns.Question): ByteArray =
         DatagramSocket().use { socket ->
             // Verbunden nimmt der Socket nur Pakete von genau diesem Server an
-            socket.connect(server, PORT)
+            // Als SocketAddress: nur so meldet Java "nicht erreichbar" als IOException, und der zweite
+            // Server kommt an die Reihe
+            socket.connect(InetSocketAddress(server, PORT))
             socket.send(DatagramPacket(query, query.size))
             val buffer = DatagramPacket(ByteArray(MAX_UDP), MAX_UDP)
             val deadline = System.nanoTime() + TIMEOUT * 1_000_000L
@@ -146,6 +148,7 @@ class HttpsUpstream(address: String, private val bootstrap: List<InetAddress>) :
                 pool.evictAll()
                 fetch(connecting, request)
             },
+            connected = { pool.connectionCount() > 0 },
             request = { fetch(http, request) },
         )
         return Dns.withId(answer, Dns.id(query)).also {
@@ -188,13 +191,14 @@ internal class SharedConnection {
 
     /**
      * @param connect baut die Verbindung auf und stellt darueber gleich die eigene Anfrage
+     * @param connected ob sie noch steht. Nach einer Weile Ruhe raeumt OkHttp sie ab.
      * @param request stellt die Anfrage ueber die bestehende Verbindung
      */
-    fun <T> use(connect: () -> T, request: () -> T): T {
+    fun <T> use(connect: () -> T, connected: () -> Boolean = { true }, request: () -> T): T {
         repeat(2) {
             var mine = false
             val current = synchronized(this) {
-                attempt ?: CompletableFuture<Unit>().also {
+                attempt?.takeUnless { it.isDone && !connected() } ?: CompletableFuture<Unit>().also {
                     attempt = it
                     mine = true
                 }

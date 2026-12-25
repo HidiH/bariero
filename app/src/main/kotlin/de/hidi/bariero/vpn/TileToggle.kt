@@ -39,11 +39,13 @@ class TileToggle : TileService() {
                 .collect { (settings, state) ->
                     val tile = qsTile ?: return@collect
                     val paused = settings.isPaused(System.currentTimeMillis())
-                    tile.state = if (state == TunnelState.OFF) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+                    tile.state = if (state == TunnelState.ON || state == TunnelState.STARTING) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
                     tile.label = getString(R.string.app_name)
                     val text = getString(
                         when {
                             state == TunnelState.OFF -> R.string.tile_off
+                            state == TunnelState.FAILED -> R.string.state_failed
+                            state == TunnelState.NO_APPS -> R.string.state_no_apps
                             paused -> R.string.tile_paused
                             state == TunnelState.STARTING -> R.string.state_starting
                             else -> R.string.tile_on
@@ -66,8 +68,11 @@ class TileToggle : TileService() {
     }
 
     override fun onClick() {
-        if (graph.tunnel.state.value != TunnelState.OFF) graph.tunnel.stop()
-        else if (!graph.tunnel.start()) openApp()
+        when (graph.tunnel.state.value) {
+            TunnelState.ON, TunnelState.STARTING -> graph.tunnel.stop()
+            TunnelState.OFF, TunnelState.FAILED -> if (!graph.tunnel.start()) openApp()
+            TunnelState.NO_APPS -> openApp()
+        }
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated")

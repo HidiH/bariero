@@ -87,7 +87,7 @@
     <string name="notice_no_lists_title">Keine Sperrliste gewählt</string>
     <string name="notice_no_lists_text">Es gelten nur deine eigenen Regeln.</string>
     <string name="notice_lists_failed_title">Sperrlisten fehlen</string>
-    <string name="notice_lists_failed_text">Sie konnten nicht geladen werden. Prüfe die Verbindung.</string>
+    <string name="notice_lists_failed_text">Sie sind noch nicht geladen, es gelten nur deine eigenen Regeln. Prüfe die Verbindung.</string>
     <string name="notice_lists_action">Zu den Listen</string>
 
     <string name="action_set_up">Einrichten</string>

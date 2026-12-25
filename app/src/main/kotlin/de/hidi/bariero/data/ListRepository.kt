@@ -63,7 +63,8 @@ data class ListState(
     val failed: Boolean = false,
 )
 
-data class ListsStatus(val domains: Int = 0, val refreshing: Boolean = false, val loaded: Boolean = false)
+/** @param ready nach dem Start ist nachgesehen, was da ist und was fehlt */
+data class ListsStatus(val domains: Int = 0, val refreshing: Boolean = false, val loaded: Boolean = false, val ready: Boolean = false)
 
 private class Unusable(message: String) : IOException(message)
 
@@ -82,9 +83,14 @@ class ListRepository(
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(5, TimeUnit.MINUTES)
         .build()
 
     private val working = Mutex()
+
+    /** Aus welchem Stand die geltenden Regeln uebersetzt sind, siehe [fingerprint] */
+    @Volatile
+    private var compiledFrom: Int? = null
 
     @Volatile
     private var lastAttempt = 0L
@@ -107,13 +113,14 @@ class ListRepository(
 
     init {
         scope.launch(Dispatchers.IO) {
-            working.withLock { loadCompiled() }
+            guarded { working.withLock { loadCompiled() } }
             var applied = settings.current.selection()
-            refreshIfStale()
+            guarded { refreshIfStale() }
+            mutableStatus.update { it.copy(ready = true) }
             settings.settings.map { it.selection() }.distinctUntilChanged().collect {
                 if (it != applied) {
                     applied = it
-                    apply()
+                    guarded { apply() }
                 }
             }
         }
@@ -122,6 +129,13 @@ class ListRepository(
                 synchronized(this@ListRepository) { rules = rules.with(lists.rules()) }
             }
         }
+    }
+
+    /** Ein Fehler, etwa bei vollem Speicher, darf das Beobachten der Auswahl nicht beenden. */
+    private suspend fun guarded(work: suspend () -> Unit) = try {
+        work()
+    } catch (ex: IOException) {
+        Journal.warn("Listen nicht vollstaendig bearbeitet", ex)
     }
 
     private fun Settings.selection() = lists to customLists
@@ -133,6 +147,13 @@ class ListRepository(
     }
 
     private fun contentFile(id: String) = File(directory, "$id.txt")
+
+    /**
+     * Welche Listen in welcher Fassung vorliegen. Weicht das von [compiledFrom] ab, wurde die App
+     * etwa zwischen Herunterladen und Uebersetzen beendet, und es gilt noch der alte Stand.
+     */
+    private fun fingerprint(): Int = wanted().filter { contentFile(it.id).exists() }
+        .map { "${it.id} ${mutableStates.value[it.id]?.changed}" }.sorted().hashCode()
 
     private fun loadCompiled() {
         stateFile.readTextOrNull()?.let {
@@ -146,14 +167,15 @@ class ListRepository(
             try {
                 DataInputStream(compiled.inputStream().buffered()).use { input ->
                     if (input.readInt() != MAGIC) throw IOException("Falsche Fassung")
+                    val from = input.readInt()
                     publish(DomainSet.readFrom(input), DomainSet.readFrom(input))
+                    compiledFrom = from
                 }
-                return
             } catch (ex: IOException) {
                 Journal.warn("Uebersetzte Listen unlesbar, baue sie neu", ex)
             }
-            compile()
         }
+        if (compiledFrom != fingerprint()) compile()
     }
 
     private fun publish(blocklist: DomainSet, exceptions: DomainSet) {
@@ -172,6 +194,7 @@ class ListRepository(
             Journal.warn("Noch keine Liste geladen, es gilt der bisherige Stand")
             return
         }
+        val from = fingerprint()
         val blocklist = DomainSet.Builder()
         val exceptions = DomainSet.Builder(wildcard = true)
         for (file in files) {
@@ -182,15 +205,22 @@ class ListRepository(
         }
         val newBlocklist = blocklist.build()
         val newExceptions = exceptions.build()
-        compiled.replaceAtomically { stream ->
-            DataOutputStream(stream).apply {
-                writeInt(MAGIC)
-                newBlocklist.writeTo(this)
-                newExceptions.writeTo(this)
-                flush()
-            }
-        }
         publish(newBlocklist, newExceptions)
+        compiledFrom = from
+        try {
+            compiled.replaceAtomically { stream ->
+                DataOutputStream(stream).apply {
+                    writeInt(MAGIC)
+                    writeInt(from)
+                    newBlocklist.writeTo(this)
+                    newExceptions.writeTo(this)
+                    flush()
+                }
+            }
+        } catch (ex: IOException) {
+            // Sie gelten trotzdem, und beim naechsten Start faellt der Unterschied auf
+            Journal.warn("Uebersetzte Listen nicht gespeichert", ex)
+        }
         Journal.info("Listen uebersetzt: ${newBlocklist.size} Domains aus ${files.size} Listen")
     }
 
@@ -220,10 +250,9 @@ class ListRepository(
                 compile()
                 return@withLock true
             }
-            val before = wanted.map { mutableStates.value[it.id]?.changed }
             fetch(wanted.filter { only(it.id) })
             val states = wanted.map { mutableStates.value[it.id] }
-            if (states.map { it?.changed } != before || !compiled.exists()) compile()
+            if (compiledFrom != fingerprint()) compile()
             removeUnused(mutableStates.value.keys)
             states.all { it != null && !it.failed }
         }
@@ -261,7 +290,7 @@ class ListRepository(
             coroutineScope {
                 lists.map { async(Dispatchers.IO) { parallel.withPermit { fetch(it) } } }.awaitAll()
             }
-            stateFile.replaceText(Lenient.encodeToString(STATES, mutableStates.value))
+            saveStates()
         } finally {
             mutableStatus.update { it.copy(refreshing = false) }
         }
@@ -286,11 +315,11 @@ class ListRepository(
                         var entries = 0
                         file.replaceAtomically { out ->
                             val writer = out.bufferedWriter()
-                            response.body.charStream().buffered().forEachLine { line ->
+                            response.body.charStream().forEachShortLine(MAX_LINE, MAX_LENGTH) { line ->
                                 ListParser.parse(line) {
                                     writer.write(it)
                                     writer.write("\n")
-                                    entries++
+                                    if (++entries > MAX_ENTRIES) throw Unusable("Zu viele Adressen")
                                 }
                             }
                             writer.flush()
@@ -320,7 +349,13 @@ class ListRepository(
         if (unused.isEmpty()) return
         unused.forEach { contentFile(it).delete() }
         mutableStates.update { it - unused }
+        saveStates()
+    }
+
+    private fun saveStates() = try {
         stateFile.replaceText(Lenient.encodeToString(STATES, mutableStates.value))
+    } catch (ex: IOException) {
+        Journal.warn("Stand der Listen nicht gespeichert", ex)
     }
 
     /** Welche der gewaehlten Listen [host] sperren. Durchsucht die Dateien, also nicht nebenbei aufrufen. */
@@ -362,7 +397,11 @@ class ListRepository(
     fun rulesWith(user: UserRules) = rules.with(user)
 
     companion object {
-        private const val MAGIC = 0x424C4B31
+        private const val MAGIC = 0x424C4B32
+        // Weit ueber den groessten bekannten Listen, aber noch im Speicher zu bewaeltigen
+        private const val MAX_LINE = 4096
+        private const val MAX_LENGTH = 150_000_000L
+        private const val MAX_ENTRIES = 5_000_000
         private val MAX_AGE_CHARGING = TimeUnit.HOURS.toMillis(24)
         private val MAX_AGE = TimeUnit.HOURS.toMillis(60)
         private val MAX_AGE_METERED = TimeUnit.DAYS.toMillis(5)

@@ -107,7 +107,7 @@ class BarieroVpnService : VpnService() {
         }
         scope.launch {
             val shown = settings.map { Triple(it.enabled, it.pausedUntil, it.dns) }.distinctUntilChanged()
-            combine(shown, graph.tunnel.state, graph.screen.on) { _, state, on -> state to on }.collectLatest { (state, on) ->
+            combine(shown, graph.tunnel.state, graph.screen.on, graph.engine.trouble) { _, state, on, _ -> state to on }.collectLatest { (state, on) ->
                 if (!settings.value.enabled) return@collectLatest
                 updateNotification(state)
                 // Bei dunklem Bildschirm sieht sie niemand, beim Einschalten wird sie aufgefrischt
@@ -128,7 +128,7 @@ class BarieroVpnService : VpnService() {
     private fun updateNotification(state: TunnelState) {
         val stats = graph.stats
         val notification = Notifications.status(
-            this, graph.settings.current, state, stats.recentlyBlocked(), stats.blockedSince(startOfToday()),
+            this, graph.settings.current, state, stats.recentlyBlocked(), stats.blockedSince(startOfToday()), graph.engine.trouble.value,
         )
         Notifications.show(this, notification)
     }

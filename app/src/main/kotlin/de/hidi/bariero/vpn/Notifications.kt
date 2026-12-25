@@ -40,6 +40,7 @@ object Notifications {
         state: TunnelState,
         recent: List<String>,
         blockedToday: Int,
+        trouble: Boolean = false,
     ): Notification {
         createChannel(context)
         val paused = settings.isPaused(System.currentTimeMillis())
@@ -48,9 +49,10 @@ object Notifications {
             state == TunnelState.NO_APPS -> context.getString(R.string.state_no_apps)
             state == TunnelState.FAILED -> context.getString(R.string.state_failed)
             state == TunnelState.STARTING || state == TunnelState.OFF -> context.getString(R.string.state_starting)
+            trouble -> context.getString(R.string.notice_dns_title)
             else -> context.getString(R.string.status_on)
         }
-        val count = context.resources.getQuantityString(
+        val count = if (trouble) context.getString(R.string.notice_dns_text) else context.resources.getQuantityString(
             R.plurals.notification_blocked_today, blockedToday, NumberFormat.getIntegerInstance().format(blockedToday),
         )
         val builder = NotificationCompat.Builder(context, CHANNEL)
