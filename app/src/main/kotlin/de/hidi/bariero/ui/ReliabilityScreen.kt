@@ -115,7 +115,8 @@ fun ReliabilityNotice(graph: AppGraph, open: () -> Unit) {
         stringResource(R.string.safe_notice_text),
         stringResource(R.string.action_set_up),
         open,
-        onHide = { graph.settings.update { it.copy(reliabilityHidden = true) } },
+        second = stringResource(R.string.action_hide),
+        onSecond = { graph.settings.update { it.copy(reliabilityHidden = true) } },
     )
 }
 

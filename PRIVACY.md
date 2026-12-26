@@ -5,10 +5,18 @@ Bariero has no account, no ads and no analytics, and the project runs no server.
 ## What leaves the device
 
 - **DNS requests that are not blocked** go to the DNS server you chose in the settings (by default
-  Cloudflare, encrypted). Names from your home network go to your router. The DNS provider can see
-  which addresses you look up; that is how DNS works. Pick a provider you trust.
+  Cloudflare, encrypted). Names from your home network go to the DNS server of the network you are in,
+  usually your router. The DNS provider can see which addresses you look up; that is how DNS works.
+  Pick a provider you trust.
+- **If that server does not answer**, Bariero offers to use the DNS server of the network you are in. It
+  never does so without your tap. Until you leave that network or your server answers again, these
+  requests are unencrypted: whoever runs the network can see which addresses you look up and decides
+  which answers you get. Now and then one request also goes to your chosen server to see whether it is
+  back.
 - **Blocklists** are downloaded directly from their authors (for example GitHub, oisd.nl,
   adguardteam.github.io). These servers see your IP address and the app version in the User-Agent.
+  To find them, and your own `https://` DNS server if you entered one, Bariero asks the DNS server of the
+  network you are in, like any other app.
 - **Links** you open in the app (websites of list authors, dontkillmyapp.com) open in your browser.
 
 Nothing else is sent anywhere. Blocked requests never leave the device.

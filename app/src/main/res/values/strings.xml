@@ -24,11 +24,14 @@
     <string name="notification_stopped">The filter is off</string>
     <string name="notification_stopped_text">Android stopped Bariero. Tap to turn the filter back on.</string>
     <string name="notification_recent">Last blocked: %1$s</string>
+    <string name="notification_dns_offer">This network may be blocking it. You can use the network’s own server instead. Requests are then unencrypted, and whoever runs the network sees which websites you visit.</string>
+    <string name="notification_detour">DNS from the network, unencrypted</string>
     <string name="channel_status">Status</string>
     <string name="channel_status_description">Shows that Bariero is running</string>
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
     <string name="tile_paused">Paused</string>
+    <string name="tile_detour">DNS from the network</string>
     <string name="shortcut_toggle">On or off</string>
     <string name="just_now">just now</string>
 
@@ -84,6 +87,17 @@
     <string name="notice_dns_title">DNS server is not answering</string>
     <string name="notice_dns_text">Websites may fail to load. Try a different server.</string>
     <string name="notice_dns_action">Choose server</string>
+    <string name="notice_dns_offer">Websites may fail to load. Choose a different server, or use the one from this network for now. Requests are then unencrypted, and whoever runs the network, such as a hotel, company or internet provider, sees which websites you visit.</string>
+    <string name="notice_dns_filters">Anything your DNS server blocks on top gets through meanwhile.</string>
+    <string name="action_network_dns">Use network DNS</string>
+    <string name="notice_dns_both_title">The network’s DNS server is not answering either</string>
+    <string name="notice_dns_both_text">The network may want you to sign in first, or it has no internet.</string>
+    <string name="notice_portal_title">This network wants you to sign in</string>
+    <string name="notice_portal_text">Open its sign-in page first, Android shows it as a notification. Until then websites will not load.</string>
+    <string name="notice_portal_detour">If the page does not open, the DNS server of the network can help. Requests are then unencrypted, and whoever runs the network sees which websites you visit.</string>
+    <string name="notice_detour_text">The server you chose did not answer. Until it does, or until you leave this network, whoever runs the network sees which websites you visit.</string>
+    <string name="notice_detour_lists">Your blocklists stay in effect.</string>
+    <string name="notice_detour_action">Back to my server</string>
     <string name="notice_apps_action">Choose apps</string>
     <string name="notice_no_lists_title">No blocklist selected</string>
     <string name="notice_no_lists_text">Only your own rules are in effect.</string>
@@ -275,10 +289,12 @@
     <string name="dns_encrypt_always">This server only works encrypted</string>
     <string name="dns_encrypt_never">Not possible with this server</string>
     <string name="dns_encrypt_custom">Yes, if the address starts with https://</string>
+    <string name="dns_encrypt_detour">Not while DNS comes from the network</string>
     <string name="dns_encrypted">encrypted</string>
     <string name="dns_plain">unencrypted</string>
     <string name="dns_network">From the network</string>
     <string name="dns_network_text">Usually your router, or your provider on mobile data</string>
+    <string name="dns_detour">From the network · unencrypted, otherwise %1$s</string>
     <string name="dns_custom">Your own server</string>
     <string name="dns_custom_text">IP address or https:// address</string>
     <string name="dns_custom_help">One or two IP addresses separated by a comma, or an https:// address for encrypted DNS.</string>
@@ -297,17 +313,17 @@
     <string name="dns_security">Also blocks malware</string>
     <string name="dns_google">Fast, worldwide, based in the USA</string>
     <string name="dns_controld">Canadian provider, unfiltered</string>
-    <string name="dns_opendns">Run by Cisco, based in the USA</string>
+    <string name="dns_opendns">Run by Cisco, based in the USA, also blocks phishing</string>
     <string name="dns_fdn">French non-profit provider, unfiltered</string>
     <string name="dns_uncensored">Private project from Denmark, unfiltered</string>
-    <string name="dns_dismail">Private project from Germany</string>
+    <string name="dns_dismail">Private project from Germany, also blocks ads</string>
     <string name="dns_dnswatch">Unfiltered, German servers</string>
 
     <string name="about_title">About Bariero</string>
     <string name="about_text">Blocks ads and trackers for the whole device, right on the device.</string>
     <string name="about_origin">An independent fork of Blokada 5 by Blocka AB, under the Mozilla Public License 2.0. Not affiliated with Blocka AB.</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy">No account, no ads, no analytics. Bariero only contacts the DNS server you chose and the providers of your lists. Statistics stay on this device.</string>
+    <string name="about_privacy">No account, no ads, no analytics. Bariero only contacts the DNS server you chose, the providers of your lists and the DNS server of your network: for local names, to find your lists, or when you ask for it. Statistics stay on this device.</string>
     <string name="about_source">Source code</string>
     <string name="about_licenses">Open source components</string>
 

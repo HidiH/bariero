@@ -11,6 +11,7 @@ package de.hidi.bariero.data
 
 import androidx.annotation.StringRes
 import de.hidi.bariero.R
+import de.hidi.bariero.core.Settings
 
 enum class Category(@param:StringRes val title: Int) {
     RECOMMENDED(R.string.category_recommended),
@@ -111,6 +112,8 @@ data class DnsServer(
     val https: String? = null,
     /** Antwortet auf unverschluesselte Anfragen */
     val plain: Boolean = true,
+    /** Sperrt selbst etwas, das fehlt, wenn ein anderer Server einspringt */
+    val filters: Boolean = false,
 )
 
 /** Am 15.12.2026 einzeln angefragt, verschluesselt und unverschluesselt. */
@@ -118,28 +121,32 @@ object DnsServers {
 
     val all = listOf(
         DnsServer("cloudflare", "Cloudflare", R.string.dns_fast, listOf("1.1.1.1", "1.0.0.1"), "https://cloudflare-dns.com/dns-query"),
-        DnsServer("quad9", "Quad9", R.string.dns_quad9, listOf("9.9.9.9", "149.112.112.112"), "https://dns.quad9.net/dns-query"),
+        DnsServer("quad9", "Quad9", R.string.dns_quad9, listOf("9.9.9.9", "149.112.112.112"), "https://dns.quad9.net/dns-query", filters = true),
         DnsServer("dns4eu", "DNS4EU", R.string.dns_dns4eu, listOf("86.54.11.100", "86.54.11.200"), "https://unfiltered.joindns4.eu/dns-query"),
-        DnsServer("dns4eu.protective", "DNS4EU Protective", R.string.dns_dns4eu_protective, listOf("86.54.11.1", "86.54.11.201"), "https://protective.joindns4.eu/dns-query"),
-        DnsServer("dnsforge", "dnsforge.de", R.string.dns_dnsforge, listOf("176.9.93.198", "176.9.1.117"), "https://dnsforge.de/dns-query"),
+        DnsServer("dns4eu.protective", "DNS4EU Protective", R.string.dns_dns4eu_protective, listOf("86.54.11.1", "86.54.11.201"), "https://protective.joindns4.eu/dns-query", filters = true),
+        DnsServer("dnsforge", "dnsforge.de", R.string.dns_dnsforge, listOf("176.9.93.198", "176.9.1.117"), "https://dnsforge.de/dns-query", filters = true),
         DnsServer("digitalcourage", "Digitalcourage", R.string.dns_digitalcourage, listOf("46.182.19.48")),
         DnsServer("digitalegesellschaft", "Digitale Gesellschaft", R.string.dns_digigesell, listOf("185.95.218.42", "185.95.218.43"), "https://dns.digitale-gesellschaft.ch/dns-query", plain = false),
         DnsServer("adguard.unfiltered", "AdGuard", R.string.dns_adguard_plain, listOf("94.140.14.140", "94.140.14.141"), "https://unfiltered.adguard-dns.com/dns-query"),
-        DnsServer("adguard", "AdGuard Default", R.string.dns_adguard, listOf("94.140.14.14", "94.140.15.15"), "https://dns.adguard-dns.com/dns-query"),
-        DnsServer("adguard_family", "AdGuard Family", R.string.dns_family, listOf("94.140.14.15", "94.140.15.16"), "https://family.adguard-dns.com/dns-query"),
-        DnsServer("cloudflare.malware", "Cloudflare Security", R.string.dns_security, listOf("1.1.1.2", "1.0.0.2"), "https://security.cloudflare-dns.com/dns-query"),
-        DnsServer("cloudflare.adult", "Cloudflare Family", R.string.dns_family, listOf("1.1.1.3", "1.0.0.3"), "https://family.cloudflare-dns.com/dns-query"),
+        DnsServer("adguard", "AdGuard Default", R.string.dns_adguard, listOf("94.140.14.14", "94.140.15.15"), "https://dns.adguard-dns.com/dns-query", filters = true),
+        DnsServer("adguard_family", "AdGuard Family", R.string.dns_family, listOf("94.140.14.15", "94.140.15.16"), "https://family.adguard-dns.com/dns-query", filters = true),
+        DnsServer("cloudflare.malware", "Cloudflare Security", R.string.dns_security, listOf("1.1.1.2", "1.0.0.2"), "https://security.cloudflare-dns.com/dns-query", filters = true),
+        DnsServer("cloudflare.adult", "Cloudflare Family", R.string.dns_family, listOf("1.1.1.3", "1.0.0.3"), "https://family.cloudflare-dns.com/dns-query", filters = true),
         DnsServer("google", "Google", R.string.dns_google, listOf("8.8.8.8", "8.8.4.4"), "https://dns.google/dns-query"),
         DnsServer("controld", "Control D", R.string.dns_controld, listOf("76.76.2.0", "76.76.10.0"), "https://freedns.controld.com/p0"),
-        DnsServer("opendns", "OpenDNS", R.string.dns_opendns, listOf("208.67.222.222", "208.67.220.220"), "https://doh.opendns.com/dns-query"),
-        DnsServer("opendns_family", "OpenDNS FamilyShield", R.string.dns_family, listOf("208.67.222.123", "208.67.220.123"), "https://doh.familyshield.opendns.com/dns-query"),
+        DnsServer("opendns", "OpenDNS", R.string.dns_opendns, listOf("208.67.222.222", "208.67.220.220"), "https://doh.opendns.com/dns-query", filters = true),
+        DnsServer("opendns_family", "OpenDNS FamilyShield", R.string.dns_family, listOf("208.67.222.123", "208.67.220.123"), "https://doh.familyshield.opendns.com/dns-query", filters = true),
         DnsServer("fdn", "French Data Network", R.string.dns_fdn, listOf("80.67.169.12", "80.67.169.40"), "https://ns0.fdn.fr/dns-query"),
         DnsServer("uncensored", "UncensoredDNS", R.string.dns_uncensored, listOf("91.239.100.100"), "https://anycast.uncensoreddns.org/dns-query"),
-        DnsServer("dismail", "dismail.de", R.string.dns_dismail, listOf("116.203.32.217", "159.69.114.157")),
+        DnsServer("dismail", "dismail.de", R.string.dns_dismail, listOf("116.203.32.217", "159.69.114.157"), filters = true),
         DnsServer("dnswatch", "DNS.WATCH", R.string.dns_dnswatch, listOf("84.200.69.80", "84.200.70.40")),
     )
 
     private val byId = all.associateBy { it.id }
+    val default = byId.getValue(Settings.DEFAULT_DNS)
 
     fun find(id: String) = byId[id]
+
+    /** Eigene Server koennen alles Moegliche sperren, ein Pi-hole zum Beispiel */
+    fun filters(settings: Settings) = settings.dns == Settings.CUSTOM_DNS || find(settings.dns)?.filters == true
 }

@@ -16,9 +16,13 @@ object Dns {
     const val TYPE_PTR = 12
     const val TYPE_AAAA = 28
 
+    const val OK = 0
+    const val UNKNOWN_NAME = 3
+
     private const val HEADER = 12
     private const val RCODE_SERVFAIL = 2
     private const val TYPE_SOA = 6
+    private const val TYPE_OPT = 41
     private const val SOA = 22
 
     class Question(val host: String, val type: Int, val end: Int)
@@ -104,6 +108,39 @@ object Dns {
     fun id(message: ByteArray) = u16(message, 0)
 
     fun withId(message: ByteArray, id: Int) = message.copyOf().also { put16(it, 0, id) }
+
+    /** Wie die Anfrage ausging: [OK], [UNKNOWN_NAME] ... */
+    fun rcode(message: ByteArray) = message[3].toInt() and 0x0F
+
+    /** Dieselbe Antwort, aber niemand darf sie sich laenger als [max] Sekunden merken. */
+    fun limitTtl(message: ByteArray, max: Int): ByteArray {
+        if (message.size < HEADER) return message
+        val result = message.copyOf()
+        var at = HEADER
+        repeat(u16(message, 4)) { at = skipName(message, at) + 4 }
+        repeat(u16(message, 6) + u16(message, 8) + u16(message, 10)) {
+            at = skipName(message, at)
+            // Unvollstaendig oder unlesbar: was bis hier geaendert wurde, stimmt trotzdem
+            if (at + 10 > message.size) return result
+            // EDNS legt in dieses Feld etwas anderes. Groesse oben: vorzeichenlos vergleichen.
+            val ttl = u16(message, at + 4) shl 16 or u16(message, at + 6)
+            if (u16(message, at) != TYPE_OPT && (ttl < 0 || ttl > max)) put32(result, at + 4, max)
+            at += 10 + u16(message, at + 8)
+        }
+        return result
+    }
+
+    /** @return die Stelle hinter dem Namen, bei kaputten Nachrichten irgendwo hinter dem Ende */
+    private fun skipName(message: ByteArray, start: Int): Int {
+        var at = start
+        while (at < message.size) {
+            val length = message[at].toInt() and 0xFF
+            if (length == 0) return at + 1
+            if (length and 0xC0 == 0xC0) return at + 2
+            at += 1 + length
+        }
+        return message.size
+    }
 
     fun isTruncated(message: ByteArray) = message.size > 2 && message[2].toInt() and 0x02 != 0
 

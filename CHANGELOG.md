@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.7
+
+- When a network blocks your DNS server, as some hotels and companies do, you can use the one from the
+  network with one tap. Only for this connection, and only until your server answers again. Your
+  blocklists stay in effect, but the requests are unencrypted and the app says so
+- Tells you when a network wants you to sign in first
+- Uses your DNS server from the very first request after a start
+- Tries IPv4 and IPv6 when the network names DNS servers of both kinds
+
 ## 1.4.6 (first public release)
 
 Bariero is a rewrite of Blokada 5 with a new interface, tunnel and filter core.

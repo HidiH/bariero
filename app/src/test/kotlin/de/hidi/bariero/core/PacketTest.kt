@@ -100,6 +100,30 @@ class PacketTest {
         assertEquals("so lange merken", listOf<Byte>(0, 0, 0, 5), empty.takeLast(4))
     }
 
+    @Test fun limitsHowLongAnswersAreRemembered() {
+        fun hex(text: String) = text.filter { it != ' ' }.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        fun answer(cname: String, address: String, soa: String) = hex(
+            "0007 8180 0001 0002 0001 0001" + "0161 0264 65 00 0001 0001" +
+                "C00C 0005 0001 $cname 0004 0162 C00E" + // Verweis mitten im Namen
+                "0162 C00E 0001 0001 $address 0004 0A000001" +
+                "00 0006 0001 $soa 0002 0000" +
+                "00 0029 04D0 FFFF8000 0000", // EDNS: hier stehen Schalter, keine Dauer
+        )
+        val long = answer("00015180", "FFFFFFFF", "0000003D")
+        assertArrayEquals(answer("0000003C", "0000003C", "0000003C"), Dns.limitTtl(long, 60))
+        val short = answer("0000003C", "00000000", "00000001")
+        assertArrayEquals(short, Dns.limitTtl(short, 60))
+        assertEquals("unveraendert", 1, long[34].toInt())
+        // Abgeschnittenes kommt vor und darf nie werfen
+        for (length in 0..long.size) assertEquals(length, Dns.limitTtl(long.copyOf(length), 60).size)
+    }
+
+    @Test fun readsHowItEnded() {
+        val q = query("a.de", 1)
+        assertEquals(2, Dns.rcode(Dns.failure(q, Dns.question(q)!!)))
+        assertEquals(Dns.OK, Dns.rcode(Dns.blocked(q, Dns.question(q)!!, 5)))
+    }
+
     @Test fun failureAnswer() {
         val q = query("a.de", 1)
         assertEquals(0x82.toByte(), Dns.failure(q, Dns.question(q)!!)[3])

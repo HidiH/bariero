@@ -54,7 +54,11 @@ class BarieroVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStart = startId
-        val notification = Notifications.status(this, graph.settings.current, graph.tunnel.state.value, emptyList(), 0)
+        // Laeuft er schon, soll dort nicht kurz etwas Falsches stehen
+        val state = graph.tunnel.state.value
+        val notification =
+            if (observing) notification(state)
+            else Notifications.status(this, graph.settings.current, state, emptyList(), 0, DnsStatus())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(Notifications.STATUS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
@@ -107,7 +111,7 @@ class BarieroVpnService : VpnService() {
         }
         scope.launch {
             val shown = settings.map { Triple(it.enabled, it.pausedUntil, it.dns) }.distinctUntilChanged()
-            combine(shown, graph.tunnel.state, graph.screen.on, graph.engine.trouble) { _, state, on, _ -> state to on }.collectLatest { (state, on) ->
+            combine(shown, graph.tunnel.state, graph.screen.on, graph.engine.status) { _, state, on, _ -> state to on }.collectLatest { (state, on) ->
                 if (!settings.value.enabled) return@collectLatest
                 updateNotification(state)
                 // Bei dunklem Bildschirm sieht sie niemand, beim Einschalten wird sie aufgefrischt
@@ -125,13 +129,11 @@ class BarieroVpnService : VpnService() {
         }
     }
 
-    private fun updateNotification(state: TunnelState) {
-        val stats = graph.stats
-        val notification = Notifications.status(
-            this, graph.settings.current, state, stats.recentlyBlocked(), stats.blockedSince(startOfToday()), graph.engine.trouble.value,
-        )
-        Notifications.show(this, notification)
-    }
+    private fun updateNotification(state: TunnelState) = Notifications.show(this, notification(state))
+
+    private fun notification(state: TunnelState) = Notifications.status(
+        this, graph.settings.current, state, graph.stats.recentlyBlocked(), graph.stats.blockedSince(startOfToday()), graph.engine.status.value,
+    )
 
     private fun establish() = synchronized(lock) {
         if (!graph.settings.current.enabled) return
@@ -244,6 +246,8 @@ class BarieroVpnService : VpnService() {
         graph.tunnel.report(TunnelState.OFF)
         GuardJob.cancel(this)
         GuardService.stop(this)
+        // Aus und wieder ein ist ein neuer Anfang
+        graph.engine.endDetour()
         graph.stats.save()
         stopForeground(STOP_FOREGROUND_REMOVE)
         // Mit Nummer: ist schon ein neuer Start unterwegs, bleibt der Dienst

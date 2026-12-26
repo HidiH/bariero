@@ -37,21 +37,32 @@ interface Upstream {
     /** @throws IOException wenn keine brauchbare Antwort kam */
     fun resolve(query: ByteArray, question: Dns.Question): ByteArray
 
-    /** Das Netz hat gewechselt, alte Verbindungen sind wertlos. */
+    /** Die Server, falls sie unverschluesselt und mit fester Adresse gefragt werden */
+    val addresses: List<InetAddress> get() = emptyList()
+
+    /** Das Netz hat gewechselt, alte Verbindungen sind wertlos. Nicht auf dem Hauptthread rufen. */
     fun onNetworkChanged() {}
 
     fun close() {}
 }
 
+/** Legt fest, durch welches Netz ein Socket geht. Wirft [IOException], wenn es das nicht mehr gibt. */
+interface Binding {
+    fun bind(socket: DatagramSocket)
+    fun bind(socket: Socket)
+}
+
 /** Gewoehnliches DNS. Unsere App laeuft am Tunnel vorbei, die Sockets brauchen keinen Schutz. */
-class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
+class PlainUpstream(private val binding: Binding? = null, private val servers: () -> List<InetAddress>) : Upstream {
+
+    override val addresses get() = servers()
 
     override fun resolve(query: ByteArray, question: Dns.Question): ByteArray {
-        val servers = servers()
-        if (servers.isEmpty()) throw UnknownHostException("Kein DNS-Server bekannt")
-        var failure: IOException? = null
+        var failure: IOException = UnknownHostException("Kein DNS-Server bekannt")
         for (round in 0 until ROUNDS) {
-            for (server in servers.take(2)) {
+            for (index in 0 until PER_ROUND) {
+                // Jedes Mal nachsehen: zwischen zwei Versuchen kann das Netz gewechselt haben
+                val server = select(servers()).getOrNull(index) ?: continue
                 try {
                     val answer = udp(server, query, question)
                     return if (Dns.isTruncated(answer)) tcp(server, query, question) else answer
@@ -60,11 +71,12 @@ class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
                 }
             }
         }
-        throw failure!!
+        throw failure
     }
 
     private fun udp(server: InetAddress, query: ByteArray, question: Dns.Question): ByteArray =
         DatagramSocket().use { socket ->
+            binding?.bind(socket)
             // Verbunden nimmt der Socket nur Pakete von genau diesem Server an
             // Als SocketAddress: nur so meldet Java "nicht erreichbar" als IOException, und der zweite
             // Server kommt an die Reihe
@@ -87,6 +99,7 @@ class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
 
     private fun tcp(server: InetAddress, query: ByteArray, question: Dns.Question): ByteArray =
         Socket().use { socket ->
+            binding?.bind(socket)
             socket.connect(InetSocketAddress(server, PORT), TIMEOUT)
             socket.soTimeout = TIMEOUT
             val out = DataOutputStream(socket.getOutputStream().buffered())
@@ -100,11 +113,32 @@ class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
             answer
         }
 
+    internal companion object {
+        private const val PORT = 53
+        private const val TIMEOUT = 2000
+        private const val ROUNDS = 2
+        private const val PER_ROUND = 2
+        private const val MAX_UDP = 4096
+
+        /** Zwei genuegen. Gibt es IPv4 und IPv6, dann von jedem einen, denn oft geht nur eines davon. */
+        fun select(servers: List<InetAddress>): List<InetAddress> {
+            val first = servers.firstOrNull() ?: return emptyList()
+            return listOfNotNull(first, servers.firstOrNull { it.javaClass != first.javaClass } ?: servers.getOrNull(1))
+        }
+    }
+}
+
+/**
+ * Der DNS-Server des Netzes, wenn er nur einspringt. Was er antwortet, gilt womoeglich nur dort: die
+ * Anmeldeseite des Hotels, der Server im Firmennetz. Android merkt sich Antworten aber ueber das
+ * Netz hinaus, deshalb nur kurz.
+ */
+class BorrowedUpstream(private val plain: Upstream) : Upstream {
+
+    override fun resolve(query: ByteArray, question: Dns.Question) = Dns.limitTtl(plain.resolve(query, question), MAX_TTL)
+
     private companion object {
-        const val PORT = 53
-        const val TIMEOUT = 2000
-        const val ROUNDS = 2
-        const val MAX_UDP = 4096
+        const val MAX_TTL = 60
     }
 }
 
@@ -118,38 +152,45 @@ class PlainUpstream(private val servers: () -> List<InetAddress>) : Upstream {
 class HttpsUpstream(address: String, private val bootstrap: List<InetAddress>) : Upstream {
 
     private val url = address.toHttpUrl()
-    private val pool = ConnectionPool(2, 60, TimeUnit.SECONDS)
-    private val http = OkHttpClient.Builder()
-        .connectionPool(pool)
-        // Die Adresse des DNS-Servers kann nicht ueber DNS kommen
-        .dns { host ->
-            if (host == url.host && bootstrap.isNotEmpty()) bootstrap
-            else InetAddress.getAllByName(host).toList()
-        }
-        .connectTimeout(3, TimeUnit.SECONDS)
-        // Laenger als eine Anfrage braucht, kuerzer als callTimeout: erst ein Lesefehler
-        // veranlasst OkHttp, die Verbindung zu pruefen und notfalls zu verwerfen
-        .readTimeout(3, TimeUnit.SECONDS)
-        .callTimeout(5, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .build()
-    private val connecting = http.newBuilder()
-        .readTimeout(8, TimeUnit.SECONDS)
-        .callTimeout(10, TimeUnit.SECONDS)
-        .build()
     private val shared = SharedConnection()
+
+    // Aufwendig, deshalb erst bei der ersten Anfrage und nicht schon beim Start der App
+    private val clients = lazy { Clients() }
+
+    private inner class Clients {
+        val pool = ConnectionPool(2, 60, TimeUnit.SECONDS)
+        val http = OkHttpClient.Builder()
+            .connectionPool(pool)
+            // Die Adresse des DNS-Servers kann nicht ueber DNS kommen
+            .dns { host ->
+                if (host == url.host && bootstrap.isNotEmpty()) bootstrap
+                else InetAddress.getAllByName(host).toList()
+            }
+            .connectTimeout(3, TimeUnit.SECONDS)
+            // Laenger als eine Anfrage braucht, kuerzer als callTimeout: erst ein Lesefehler
+            // veranlasst OkHttp, die Verbindung zu pruefen und notfalls zu verwerfen
+            .readTimeout(3, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .build()
+        val connecting = http.newBuilder()
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(10, TimeUnit.SECONDS)
+            .build()
+    }
 
     override fun resolve(query: ByteArray, question: Dns.Question): ByteArray {
         // Mit Nummer 0, so empfiehlt es der Standard
         val body = Dns.withId(query, 0).toRequestBody(TYPE)
         val request = Request.Builder().url(url).header("Accept", TYPE.toString()).post(body).build()
+        val clients = clients.value
         val answer = shared.use(
             connect = {
-                pool.evictAll()
-                fetch(connecting, request)
+                clients.pool.evictAll()
+                fetch(clients.connecting, request)
             },
-            connected = { pool.connectionCount() > 0 },
-            request = { fetch(http, request) },
+            connected = { clients.pool.connectionCount() > 0 },
+            request = { fetch(clients.http, request) },
         )
         return Dns.withId(answer, Dns.id(query)).also {
             if (!Dns.answers(it, query, question)) throw IOException("Antwort passt nicht zur Frage")
@@ -166,8 +207,9 @@ class HttpsUpstream(address: String, private val bootstrap: List<InetAddress>) :
 
     override fun onNetworkChanged() {
         shared.lost()
-        http.dispatcher.cancelAll()
-        pool.evictAll()
+        if (!clients.isInitialized()) return
+        clients.value.http.dispatcher.cancelAll()
+        clients.value.pool.evictAll()
     }
 
     override fun close() = onNetworkChanged()

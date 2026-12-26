@@ -1,0 +1,1 @@
+When a network blocks your DNS server, as some hotels and companies do, you can use the one from the network with one tap. It only applies to this connection and ends as soon as your server answers again. Your blocklists stay in effect. The requests are unencrypted meanwhile, and the app says so. Also: a hint when a network wants you to sign in first.

@@ -260,7 +260,6 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
     val context = LocalContext.current
     val state by graph.tunnel.state.collectAsStateWithLifecycle()
     val network by graph.network.info.collectAsStateWithLifecycle()
-    val trouble by graph.engine.trouble.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val lists by graph.lists.status.collectAsStateWithLifecycle()
 
@@ -281,14 +280,7 @@ private fun Notices(graph: AppGraph, open: (Screen) -> Unit) {
             { context.openOrIgnore(Intent("android.settings.WIRELESS_SETTINGS")) },
         )
     }
-    if (state == TunnelState.ON && trouble) {
-        NoticeCard(
-            stringResource(R.string.notice_dns_title),
-            stringResource(R.string.notice_dns_text),
-            stringResource(R.string.notice_dns_action),
-            { open(Screen.DNS) },
-        )
-    }
+    if (state == TunnelState.ON) DnsNotice(graph) { open(Screen.DNS) }
     if (state == TunnelState.NO_APPS) {
         NoticeCard(
             stringResource(R.string.state_no_apps), stringResource(R.string.hero_no_apps),

@@ -29,6 +29,7 @@ No account, no ads, no analytics. English and German.
 - Exclude single apps, or filter only selected apps
 - 20 DNS servers from 14 providers, encrypted (DNS over HTTPS) or plain, or your own server
 - Names in your home network such as `fritz.box` are still answered by your router
+- If a network blocks your DNS server, use the one from the network with one tap, only while you are there
 - Back up rules, lists and settings to a file and restore them
 - Checks whether Android or the device maker could stop the filter in the background and leads to the right setting
 - Finds own rules that no longer change anything
@@ -77,8 +78,9 @@ missing under *Settings → Keep the filter running*. More tips for your device:
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). In short: Bariero only talks to the DNS server you chose and to the
-authors of your blocklists. Statistics and rules stay on the device.
+See [PRIVACY.md](PRIVACY.md). In short: Bariero only talks to the DNS server you chose, to the
+authors of your blocklists and to the DNS server of your network: for local names, to find the
+blocklists, or when you ask for it. Statistics and rules stay on the device.
 
 ## Build
 

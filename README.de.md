@@ -27,6 +27,7 @@ Kein Konto, keine Werbung, keine Auswertung.
 - Einzelne Apps ausnehmen oder nur ausgewählte Apps filtern
 - 20 DNS-Server von 14 Anbietern, verschlüsselt (DNS over HTTPS) oder unverschlüsselt, oder ein eigener Server
 - Namen im Heimnetz wie `fritz.box` beantwortet weiter der Router
+- Sperrt ein Netzwerk deinen DNS-Server, springt auf Wunsch der vom Netzwerk ein, nur solange du dort bist
 - Regeln, Listen und Einstellungen in eine Datei sichern und wiederherstellen
 - Prüft, ob Android oder der Gerätehersteller den Filter im Hintergrund beenden könnte, und führt zur passenden Einstellung
 - Findet eigene Regeln, die nichts mehr bewirken

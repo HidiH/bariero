@@ -23,11 +23,14 @@
     <string name="notification_stopped">Der Filter ist aus</string>
     <string name="notification_stopped_text">Android hat Bariero beendet. Tippe hier, um ihn wieder einzuschalten.</string>
     <string name="notification_recent">Zuletzt gesperrt: %1$s</string>
+    <string name="notification_dns_offer">Vielleicht sperrt ihn dieses Netzwerk. Du kannst stattdessen den Server vom Netzwerk nehmen. Dann sind die Anfragen unverschlüsselt, und der Betreiber sieht, welche Webseiten du aufrufst.</string>
+    <string name="notification_detour">DNS vom Netzwerk, unverschlüsselt</string>
     <string name="channel_status">Status</string>
     <string name="channel_status_description">Zeigt, dass Bariero läuft</string>
     <string name="tile_on">An</string>
     <string name="tile_off">Aus</string>
     <string name="tile_paused">Pause</string>
+    <string name="tile_detour">DNS vom Netzwerk</string>
     <string name="shortcut_toggle">An oder aus</string>
     <string name="just_now">gerade eben</string>
 
@@ -83,6 +86,17 @@
     <string name="notice_dns_title">DNS-Server antwortet nicht</string>
     <string name="notice_dns_text">Webseiten laden deshalb womöglich nicht. Versuche einen anderen Server.</string>
     <string name="notice_dns_action">Server wählen</string>
+    <string name="notice_dns_offer">Webseiten laden womöglich nicht. Wähle einen anderen Server oder nimm vorerst den vom Netzwerk. Dann sind die Anfragen unverschlüsselt, und der Betreiber, etwa Hotel, Firma oder Internetanbieter, sieht, welche Webseiten du aufrufst.</string>
+    <string name="notice_dns_filters">Was dein DNS-Server zusätzlich sperrt, kommt solange durch.</string>
+    <string name="action_network_dns">DNS vom Netzwerk</string>
+    <string name="notice_dns_both_title">Auch der DNS-Server vom Netzwerk antwortet nicht</string>
+    <string name="notice_dns_both_text">Vielleicht verlangt das Netzwerk erst eine Anmeldung, oder es hat kein Internet.</string>
+    <string name="notice_portal_title">Dieses Netzwerk verlangt eine Anmeldung</string>
+    <string name="notice_portal_text">Öffne zuerst die Anmeldeseite, Android zeigt sie als Benachrichtigung. Bis dahin laden Webseiten nicht.</string>
+    <string name="notice_portal_detour">Geht die Seite nicht auf, kann der DNS-Server vom Netzwerk helfen. Dann sind die Anfragen unverschlüsselt, und der Betreiber sieht, welche Webseiten du aufrufst.</string>
+    <string name="notice_detour_text">Dein gewählter Server hat nicht geantwortet. Bis er wieder antwortet oder du dieses Netzwerk verlässt, sieht der Betreiber, welche Webseiten du aufrufst.</string>
+    <string name="notice_detour_lists">Deine Sperrlisten gelten weiter.</string>
+    <string name="notice_detour_action">Zurück zu meinem Server</string>
     <string name="notice_apps_action">Apps wählen</string>
     <string name="notice_no_lists_title">Keine Sperrliste gewählt</string>
     <string name="notice_no_lists_text">Es gelten nur deine eigenen Regeln.</string>
@@ -274,10 +288,12 @@
     <string name="dns_encrypt_always">Dieser Server arbeitet nur verschlüsselt</string>
     <string name="dns_encrypt_never">Mit diesem Server nicht möglich</string>
     <string name="dns_encrypt_custom">Ja, wenn die Adresse mit https:// beginnt</string>
+    <string name="dns_encrypt_detour">Nicht, solange DNS vom Netzwerk kommt</string>
     <string name="dns_encrypted">verschlüsselt</string>
     <string name="dns_plain">unverschlüsselt</string>
     <string name="dns_network">Vom Netzwerk</string>
     <string name="dns_network_text">Meist der Router, unterwegs der Mobilfunkanbieter</string>
+    <string name="dns_detour">Vom Netzwerk · unverschlüsselt, sonst %1$s</string>
     <string name="dns_custom">Eigener Server</string>
     <string name="dns_custom_text">IP-Adresse oder https://-Adresse</string>
     <string name="dns_custom_help">Eine oder zwei IP-Adressen mit Komma dazwischen oder eine https://-Adresse für verschlüsseltes DNS.</string>
@@ -296,17 +312,17 @@
     <string name="dns_security">Sperrt auch Schadsoftware</string>
     <string name="dns_google">Schnell, weltweit, Sitz in den USA</string>
     <string name="dns_controld">Kanadischer Anbieter, ohne Filter</string>
-    <string name="dns_opendns">Gehört zu Cisco, Sitz in den USA</string>
+    <string name="dns_opendns">Gehört zu Cisco, Sitz in den USA, sperrt auch Phishing</string>
     <string name="dns_fdn">Gemeinnütziger Anbieter aus Frankreich, ohne Filter</string>
     <string name="dns_uncensored">Privates Projekt aus Dänemark, ohne Filter</string>
-    <string name="dns_dismail">Privates Projekt aus Deutschland</string>
+    <string name="dns_dismail">Privates Projekt aus Deutschland, sperrt auch Werbung</string>
     <string name="dns_dnswatch">Ohne Filter, Server in Deutschland</string>
 
     <string name="about_title">Über Bariero</string>
     <string name="about_text">Sperrt Werbung und Tracker für das ganze Gerät, direkt auf dem Gerät.</string>
     <string name="about_origin">Ein unabhängiger Ableger von Blokada 5 der Blocka AB unter der Mozilla Public License 2.0. Es besteht keine Verbindung zur Blocka AB.</string>
     <string name="about_privacy_title">Datenschutz</string>
-    <string name="about_privacy">Kein Konto, keine Werbung, keine Auswertung. Bariero spricht nur mit dem gewählten DNS-Server und den Anbietern deiner Listen. Die Statistik bleibt auf diesem Gerät.</string>
+    <string name="about_privacy">Kein Konto, keine Werbung, keine Auswertung. Bariero spricht nur mit dem gewählten DNS-Server, den Anbietern deiner Listen und dem DNS-Server vom Netzwerk: für Namen im Heimnetz, um deine Listen zu finden, oder wenn du es verlangst. Die Statistik bleibt auf diesem Gerät.</string>
     <string name="about_source">Quellcode</string>
     <string name="about_licenses">Verwendete freie Software</string>
 

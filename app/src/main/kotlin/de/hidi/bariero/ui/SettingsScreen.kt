@@ -74,6 +74,7 @@ import de.hidi.bariero.data.readTextUpTo
 import de.hidi.bariero.vpn.DnsEngine
 import de.hidi.bariero.vpn.RefreshJob
 import de.hidi.bariero.vpn.TileToggle
+import de.hidi.bariero.vpn.TunnelState
 import java.io.IOException
 import java.text.DateFormat
 import java.time.LocalDate
@@ -86,6 +87,7 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(graph: AppGraph, open: (Screen) -> Unit) {
     val context = LocalContext.current
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val dns by graph.engine.status.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     var askClear by rememberSaveable { mutableStateOf(false) }
 
@@ -94,7 +96,7 @@ fun SettingsScreen(graph: AppGraph, open: (Screen) -> Unit) {
             SectionTitle(stringResource(R.string.settings_dns))
             Panel {
                 SettingRow(
-                    title = stringResource(R.string.dns_title), text = dnsName(settings),
+                    title = stringResource(R.string.dns_title), text = dnsName(settings, dns.detour),
                     icon = R.drawable.ic_dns, onClick = { open(Screen.DNS) },
                 )
                 SwitchRow(
@@ -204,15 +206,49 @@ fun SettingsScreen(graph: AppGraph, open: (Screen) -> Unit) {
     }
 }
 
+/** Antwortet der DNS-Server nicht, oder springt der des Netzes fuer ihn ein? */
 @Composable
-private fun dnsName(settings: Settings): String = when (settings.dns) {
-    Settings.NETWORK_DNS -> stringResource(R.string.dns_network)
-    Settings.CUSTOM_DNS -> settings.customDns
-    else -> {
-        val server = DnsServers.find(settings.dns)
-        val encrypted = server?.https != null && (settings.encryptDns || !server.plain)
-        server?.name.orEmpty() + " · " + stringResource(if (encrypted) R.string.dns_encrypted else R.string.dns_plain)
+fun DnsNotice(graph: AppGraph, choose: (() -> Unit)?) {
+    val dns by graph.engine.status.collectAsStateWithLifecycle()
+    val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val loss = if (DnsServers.filters(settings)) " " + stringResource(R.string.notice_dns_filters) else ""
+    val lists = if (settings.isPaused(System.currentTimeMillis())) "" else " " + stringResource(R.string.notice_detour_lists)
+    val back = stringResource(R.string.notice_detour_action)
+    val detour = stringResource(R.string.action_network_dns)
+    val takeDetour = { graph.engine.takeDetour(dns.offer) }
+    when {
+        dns.trouble && dns.detour -> NoticeCard(
+            stringResource(R.string.notice_dns_both_title), stringResource(R.string.notice_dns_both_text), back, graph.engine::endDetour,
+        )
+        dns.portal -> NoticeCard(
+            stringResource(R.string.notice_portal_title),
+            stringResource(R.string.notice_portal_text) + if (dns.canDetour) " " + stringResource(R.string.notice_portal_detour) + loss else "",
+            if (dns.canDetour) detour else null, takeDetour,
+        )
+        dns.trouble -> NoticeCard(
+            stringResource(R.string.notice_dns_title),
+            if (dns.canDetour) stringResource(R.string.notice_dns_offer) + loss else stringResource(R.string.notice_dns_text),
+            if (choose != null) stringResource(R.string.notice_dns_action) else if (dns.canDetour) detour else null,
+            choose ?: takeDetour,
+            second = if (choose != null && dns.canDetour) detour else null,
+            onSecond = takeDetour,
+        )
+        dns.detour -> NoticeCard(
+            stringResource(R.string.notification_detour),
+            stringResource(R.string.notice_detour_text) + lists + loss,
+            back, graph.engine::endDetour,
+        )
     }
+}
+
+@Composable
+private fun dnsName(settings: Settings, detour: Boolean): String {
+    val server = DnsServers.find(settings.dns) ?: DnsServers.default
+    if (detour) return stringResource(R.string.dns_detour, if (settings.dns == Settings.CUSTOM_DNS) settings.customDns else server.name)
+    if (settings.dns == Settings.NETWORK_DNS) return stringResource(R.string.dns_network)
+    if (settings.dns == Settings.CUSTOM_DNS) return settings.customDns
+    val encrypted = server.https != null && (settings.encryptDns || !server.plain)
+    return server.name + " · " + stringResource(if (encrypted) R.string.dns_encrypted else R.string.dns_plain)
 }
 
 @Composable
@@ -279,7 +315,7 @@ private fun BackupPanel(graph: AppGraph) {
             offered = null
             graph.scope.launch {
                 if (lists) graph.changeRules(backup::mergeInto)
-                if (options) graph.settings.update(backup::settingsFor)
+                if (options) graph.settings.update { DnsEngine.usable(backup.settingsFor(it)) }
                 messages.show(restored)
             }
         }
@@ -347,8 +383,16 @@ fun DnsScreen(graph: AppGraph, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     val selected = DnsServers.find(settings.dns)
     val canChoose = selected?.https != null && selected.plain
+    val dns by graph.engine.status.collectAsStateWithLifecycle()
+    val state by graph.tunnel.state.collectAsStateWithLifecycle()
+    fun choose(change: (Settings) -> Settings) {
+        graph.settings.update(change)
+        // Auch wer den schon gewaehlten antippt, will zu ihm zurueck
+        graph.engine.endDetour()
+    }
 
     ScreenList(title = stringResource(R.string.dns_title), onBack = onBack) {
+        if (state == TunnelState.ON && (dns.detour || dns.trouble)) item { DnsNotice(graph, choose = null) }
         item {
             Text(
                 stringResource(R.string.dns_explanation), style = MaterialTheme.typography.bodyMedium,
@@ -361,14 +405,16 @@ fun DnsScreen(graph: AppGraph, onBack: () -> Unit) {
                     title = stringResource(R.string.dns_encrypt),
                     text = stringResource(
                         when {
+                            dns.detour -> R.string.dns_encrypt_detour
                             settings.dns == Settings.CUSTOM_DNS -> R.string.dns_encrypt_custom
                             selected == null || selected.https == null -> R.string.dns_encrypt_never
                             !selected.plain -> R.string.dns_encrypt_always
                             else -> R.string.dns_encrypt_text
                         },
                     ),
-                    checked = if (canChoose) settings.encryptDns else (selected?.https != null || settings.customDns.startsWith("https") && settings.dns == Settings.CUSTOM_DNS),
-                    enabled = canChoose,
+                    checked = !dns.detour &&
+                        if (canChoose) settings.encryptDns else (selected?.https != null || settings.customDns.startsWith("https") && settings.dns == Settings.CUSTOM_DNS),
+                    enabled = canChoose && !dns.detour,
                     onChange = { on -> graph.settings.update { it.copy(encryptDns = on) } },
                 )
             }
@@ -376,7 +422,7 @@ fun DnsScreen(graph: AppGraph, onBack: () -> Unit) {
         item {
             Panel {
                 ServerRow(stringResource(R.string.dns_network), stringResource(R.string.dns_network_text), settings.dns == Settings.NETWORK_DNS) {
-                    graph.settings.update { it.copy(dns = Settings.NETWORK_DNS) }
+                    choose { it.copy(dns = Settings.NETWORK_DNS) }
                 }
                 ServerRow(
                     stringResource(R.string.dns_custom),
@@ -391,13 +437,13 @@ fun DnsScreen(graph: AppGraph, onBack: () -> Unit) {
                 ServerRow(
                     server.name + if (server.https == null) " · " + stringResource(R.string.dns_plain) else "",
                     stringResource(server.description), settings.dns == server.id,
-                ) { graph.settings.update { it.copy(dns = server.id) } }
+                ) { choose { it.copy(dns = server.id) } }
             }
         }
     }
 
     if (editing) CustomDnsDialog(settings.customDns, onClose = { editing = false }) { value ->
-        graph.settings.update { it.copy(dns = Settings.CUSTOM_DNS, customDns = value) }
+        choose { it.copy(dns = Settings.CUSTOM_DNS, customDns = value) }
         editing = false
     }
 }

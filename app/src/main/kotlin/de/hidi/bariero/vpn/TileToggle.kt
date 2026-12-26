@@ -35,8 +35,8 @@ class TileToggle : TileService() {
     override fun onStartListening() {
         listening?.cancel()
         listening = scope.launch {
-            combine(graph.settings.settings, graph.tunnel.state) { settings, state -> settings to state }
-                .collect { (settings, state) ->
+            combine(graph.settings.settings, graph.tunnel.state, graph.engine.status) { settings, state, dns -> Triple(settings, state, dns) }
+                .collect { (settings, state, dns) ->
                     val tile = qsTile ?: return@collect
                     val paused = settings.isPaused(System.currentTimeMillis())
                     tile.state = if (state == TunnelState.ON || state == TunnelState.STARTING) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
@@ -48,6 +48,7 @@ class TileToggle : TileService() {
                             state == TunnelState.NO_APPS -> R.string.state_no_apps
                             paused -> R.string.tile_paused
                             state == TunnelState.STARTING -> R.string.state_starting
+                            dns.detour -> R.string.tile_detour
                             else -> R.string.tile_on
                         },
                     )

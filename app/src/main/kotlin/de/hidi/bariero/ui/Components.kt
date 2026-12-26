@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -215,6 +217,7 @@ fun EmptyHint(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NoticeCard(
     title: String,
@@ -222,7 +225,8 @@ fun NoticeCard(
     action: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
-    onHide: (() -> Unit)? = null,
+    second: String? = null,
+    onSecond: () -> Unit = {},
 ) {
     Panel(modifier, color = MaterialTheme.colorScheme.tertiaryContainer) {
         Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (action == null) 16.dp else 4.dp)) {
@@ -233,8 +237,9 @@ fun NoticeCard(
                 Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
             }
         }
-        if (action != null) Row(Modifier.align(Alignment.End).padding(end = 8.dp, bottom = 4.dp)) {
-            if (onHide != null) TextButton(onHide) { Text(stringResource(R.string.action_hide)) }
+        // Bei grosser Schrift untereinander
+        if (action != null) FlowRow(Modifier.align(Alignment.End).padding(start = 8.dp, end = 8.dp, bottom = 4.dp), Arrangement.End) {
+            if (second != null) TextButton(onSecond) { Text(second) }
             TextButton(onAction) { Text(action) }
         }
     }

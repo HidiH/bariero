@@ -28,11 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -60,32 +56,31 @@ class DnsEngine(
 
     private val workers = Dispatchers.IO.limitedParallelism(MAX_PARALLEL)
     private val pending = AtomicInteger()
-    private val failures = AtomicInteger()
 
     private val router = PlainUpstream { network.info.value.dns }
-    @Volatile
-    private var upstream: Upstream = router
 
-    private val mutableTrouble = MutableStateFlow(false)
-    /** Der DNS-Server antwortet seit einer Weile nicht, obwohl ein Netz da ist */
-    val trouble: StateFlow<Boolean> = mutableTrouble.asStateFlow()
+    /** Woraus der gewaehlte Server gebaut ist */
+    private var choice = choiceOf(settings.current)
+    // Gleich der richtige: sonst gingen die ersten Anfragen nach dem Start an den Server des Netzes
+    private val route = DnsRoute({ network.info.value }, router, createUpstream(settings.current, router), SystemClock::elapsedRealtime) { servers, id ->
+        BorrowedUpstream(PlainUpstream(network.binding(id), servers))
+    }
+    val status: StateFlow<DnsStatus> = route.status
 
     init {
-        network.onChanged = {
-            upstream.onNetworkChanged()
-            failures.set(0)
-            mutableTrouble.value = false
-        }
+        network.onChanged = { route.chosen.onNetworkChanged() }
+        scope.launch { network.info.collect { route.refresh() } }
         scope.launch {
-            settings.settings.map { Triple(it.dns, it.customDns, it.encryptDns) }.distinctUntilChanged().collect {
-                val old = upstream
-                upstream = createUpstream(settings.current, router)
-                failures.set(0)
-                mutableTrouble.value = false
-                if (old !== upstream) old.close()
+            settings.settings.collect {
+                if (choiceOf(it) == choice) return@collect
+                choice = choiceOf(it)
+                val old = route.choose(createUpstream(it, router))
+                if (old !== route.chosen) old.close()
             }
         }
     }
+
+    private fun choiceOf(settings: Settings) = Triple(settings.dns, settings.customDns, settings.encryptDns)
 
     fun handle(packet: Packet, reply: (ByteArray) -> Unit) {
         if (packet.protocol == Packet.TCP) {
@@ -114,17 +109,51 @@ class DnsEngine(
         }
         scope.launch(workers) {
             val local = settings.current.localNames && Dns.isLocal(question.host) && network.info.value.dns.isNotEmpty()
+            // Fuer den Router zaehlt der Ausgang nicht: viele kennen die Namen im Heimnetz schlicht nicht
+            val attempt = if (local) null else route.attempt()
             try {
-                val answer = (if (local) router else upstream).resolve(query, question)
+                if (attempt != null) knock(query, question)
+                val answer = (attempt?.upstream ?: router).resolve(query, question)
                 reply(packet.udpReply(answer))
-                if (!local) succeeded()
+                if (attempt != null) route.answered(attempt)
             } catch (ex: Exception) {
                 // Auch Unerwartetes beantworten, sonst wartet die App vergeblich
                 reply(packet.udpReply(Dns.failure(query, question)))
-                // Fuer den Router gilt das nicht: viele kennen die Namen im Heimnetz schlicht nicht
-                if (!local) failed(ex)
+                if (attempt != null && route.failed(attempt)) Journal.warn("DNS-Server antwortet nicht", ex)
             } finally {
                 pending.decrementAndGet()
+            }
+        }
+    }
+
+    /**
+     * Nimmt fuer diese Verbindung den DNS-Server des Netzes. Nur auf ausdruecklichen Wunsch rufen.
+     *
+     * @param network aus [DnsStatus.offer]
+     */
+    fun takeDetour(network: Long) {
+        if (!route.takeDetour(network)) return
+        Journal.info("Auf Wunsch antwortet der DNS-Server des Netzes")
+        // Was noch auf den gesperrten Server wartet, hielte die neuen Anfragen auf
+        scope.launch(Dispatchers.IO) { route.chosen.onNetworkChanged() }
+    }
+
+    /** Zurueck zum gewaehlten Server, alles auf Anfang. */
+    fun endDetour() = route.reset()
+
+    /**
+     * Fragt beim Ausweichen ab und zu nebenher den gewaehlten Server. Antwortet er, geht es zu ihm
+     * zurueck. Haengt an einer Anfrage, die ohnehin kommt, und weckt das Geraet deshalb nicht.
+     */
+    private fun knock(query: ByteArray, question: Dns.Question) {
+        val attempt = route.knock(screen.on.value) ?: return
+        scope.launch(workers) {
+            try {
+                val code = Dns.rcode(attempt.upstream.resolve(query, question))
+                // Eine Absage beweist nichts: vielleicht kommt sie von der Sperre, vielleicht gilt sie nur diesem Namen
+                if ((code == Dns.OK || code == Dns.UNKNOWN_NAME) && route.answered(attempt)) Journal.info("Der gewaehlte DNS-Server antwortet wieder")
+            } catch (_: Exception) {
+                route.failed(attempt)
             }
         }
     }
@@ -137,18 +166,6 @@ class DnsEngine(
         if (screen.on.value) return TTL_SCREEN_ON
         rememberedUntil = SystemClock.elapsedRealtime() + TTL_SCREEN_OFF * 1000L
         return TTL_SCREEN_OFF
-    }
-
-    private fun succeeded() {
-        failures.set(0)
-        if (mutableTrouble.value) mutableTrouble.value = false
-    }
-
-    private fun failed(cause: Exception) {
-        if (failures.incrementAndGet() >= TROUBLE_AFTER && network.info.value.connected && !mutableTrouble.value) {
-            Journal.warn("DNS-Server antwortet nicht", cause)
-            mutableTrouble.value = true
-        }
     }
 
     /** Das Paket der App hinter der Anfrage, seit Android 10 zu erfahren. */
@@ -173,18 +190,27 @@ class DnsEngine(
         private const val TTL_SCREEN_OFF = 300
         private const val MAX_PARALLEL = 64
         private const val MAX_PENDING = 512
-        private const val TROUBLE_AFTER = 6
 
         fun createUpstream(settings: Settings, router: Upstream): Upstream {
-            val server = DnsServers.find(settings.dns)
+            if (settings.dns == Settings.NETWORK_DNS) return router
+            if (settings.dns == Settings.CUSTOM_DNS) custom(settings.customDns)?.let { return it }
+            // Unbekannt, etwa aus einer neueren Sicherung: dann der voreingestellte, nicht der des Netzes
+            val server = DnsServers.find(settings.dns) ?: DnsServers.default
             return when {
-                settings.dns == Settings.NETWORK_DNS -> router
-                settings.dns == Settings.CUSTOM_DNS -> custom(settings.customDns) ?: router
-                server == null -> router
                 server.https != null && (settings.encryptDns || !server.plain) ->
                     HttpsUpstream(server.https, server.addresses.map(InetAddress::getByName))
                 else -> server.addresses.map(InetAddress::getByName).let { PlainUpstream { it } }
             }
+        }
+
+        /** In einer fremden Sicherung kann ein Server stehen, den es hier nicht gibt. */
+        fun usable(settings: Settings): Settings {
+            val known = when (settings.dns) {
+                Settings.NETWORK_DNS -> true
+                Settings.CUSTOM_DNS -> custom(settings.customDns) != null
+                else -> DnsServers.find(settings.dns) != null
+            }
+            return if (known) settings else settings.copy(dns = Settings.DEFAULT_DNS)
         }
 
         /** "1.2.3.4, 5.6.7.8" oder "https://..."; null, wenn es keines von beidem ist */

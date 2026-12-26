@@ -10,6 +10,7 @@
 package de.hidi.bariero.vpn
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.app.Service
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -44,6 +45,10 @@ class ActionReceiver : BroadcastReceiver() {
             OFF -> tunnel.stop()
             PAUSE -> context.graph.pause(5)
             RESUME -> tunnel.resume()
+            // Vor Android 12 lassen sich die Knoepfe auch bei gesperrtem Geraet druecken
+            DETOUR -> if (!context.getSystemService(KeyguardManager::class.java).isDeviceLocked) {
+                intent.data?.schemeSpecificPart?.toLongOrNull()?.let(context.graph.engine::takeDetour)
+            }
         }
     }
 
@@ -51,6 +56,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val OFF = "aus"
         const val PAUSE = "pause"
         const val RESUME = "weiter"
+        const val DETOUR = "netz"
     }
 }
 
